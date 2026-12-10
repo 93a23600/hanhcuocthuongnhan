@@ -46,21 +46,10 @@ async function analyzeChestWithGemini(base64Image) {
 Hãy đọc chính xác từng ô theo đúng thứ tự nhãn từ #1 đến #35 (tương ứng phần tử index 0 đến 34 của mảng JSON). Tuyệt đối không tự chia lại khung, không nhảy cột, không lệch hàng.`
     : `Trích xuất tất cả đúng 35 ô theo thứ tự từ trái qua phải, từ trên xuống dưới của lưới rương 5 cột × 7 hàng.`;
 
-  const prompt = `${gridInstruction}
-
-DANH SÁCH TÊN VẬT PHẨM DUY NHẤT ĐƯỢC PHÉP DÙNG: ${JSON.stringify(validItemNames)}.${trainingPromptNotes}
-
-QUY TẮC BẮT BUỘC (TUYỆT ĐỐI TUÂN THỦ):
-1. CHỈ ĐỌC TÊN CÓ TRONG DANH SÁCH TRÊN: Bạn CHỈ được phép điền trường "name" bằng một tên có sẵn y hệt trong "DANH SÁCH TÊN VẬT PHẨM DUY NHẤT ĐƯỢC PHÉP DÙNG".
-2. CẤM BỊA TÊN & CẤM ĐOÁN MÒ: Tuyệt đối KHÔNG tự nghĩ ra tên vật phẩm từ kiến thức bên ngoài, KHÔNG ghi "Vật phẩm lạ" hay "Trang bị lạ". Nếu ô đó trống, hoặc chứa vật phẩm/trang bị chưa có mẫu trong danh sách trên, BẮT BUỘC ghi "name": null để người dùng tự train thêm.
-3. SỐ LƯỢNG & ĐỒ KHÔNG XẾP CHỒNG: Chỉ đọc con số màu trắng ở góc dưới bên phải từng ô (bỏ qua nhãn #1..#35 màu vàng ở góc trên trái nếu có). Nếu ô có hình đồ nhưng góc dưới bên phải KHÔNG có chữ số nào, ghi "qty": 1 và "hasStackNum": false. Nếu có chữ số (ví dụ 999, 120, 2...), ghi đúng số đó và "hasStackNum": true. Nếu "name" là null nhưng ô vẫn có hình đồ thì vẫn đọc đúng số lượng ở góc dưới phải (không có số thì qty: 1, hasStackNum: false); nếu ô trống hoàn toàn không có hình đồ thì ghi "qty": 0, "hasStackNum": false.
-
-Trả về đúng mảng JSON 35 phần tử tương ứng với 35 ô (#1 -> #35):
-[
-  {"name": "Tên vật phẩm khớp trong danh sách", "qty": 999, "hasStackNum": true},
-  {"name": null, "qty": 775, "hasStackNum": true},
-  {"name": null, "qty": 0, "hasStackNum": false}
-]`;
+  // Lấy câu lệnh đã cấu hình trong Tab 5 Cài Đặt (hoặc câu lệnh mặc định)
+  const prompt = typeof buildFinalGeminiPrompt === "function"
+    ? buildFinalGeminiPrompt({ gridInstruction, validItemNames, trainingPromptNotes })
+    : `${gridInstruction}\n\nDANH SÁCH TÊN VẬT PHẨM DUY NHẤT ĐƯỢC PHÉP DÙNG: ${JSON.stringify(validItemNames)}.${trainingPromptNotes}`;
 
   const selectedModel = appState.geminiModel || "gemini-2.5-flash";
 
