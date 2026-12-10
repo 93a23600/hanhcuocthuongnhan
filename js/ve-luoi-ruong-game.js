@@ -16,6 +16,15 @@ window.toggleSlotQtyOverlay = function(isChecked) {
 window.selectViewingChestTab = function(title) {
   appState.viewingChest = title;
   appState.selectedSlotIndex = 0;
+
+  if (window.isSampleLibraryOpen) {
+    window.isSampleLibraryOpen = false;
+    if (typeof renderSampleLibraryManager === "function") {
+      renderSampleLibraryManager();
+      return;
+    }
+  }
+
   renderGameGridChest();
 };
 
@@ -144,7 +153,6 @@ function renderGameGridChest() {
       ? (effectiveQty > 1 ? `[Ô ${i + 1}] ${slot.name} (x${effectiveQty})` : `[Ô ${i + 1}] ${slot.name}`)
       : (hasCropImage ? `Ô ${i + 1} (Chưa đặt tên${effectiveQty > 0 ? ` • AI: x${effectiveQty}` : ""})` : `Ô ${i + 1} (Trống)`);
 
-    // Luôn dùng ảnh cắt riêng của chính ô đó (slot.cropImg)
     const displayImg = hasCropImage ? slot.cropImg : "";
 
     if (hasItem) {
@@ -177,7 +185,7 @@ function renderGameGridChest() {
       const shouldShowQtyBadge = showQtyOverlay && effectiveQty > 1 && !isSingleEquip && slot.hasStackNum !== false;
 
       const qtyBadgeHtml = shouldShowQtyBadge
-        ? `<span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-slate-950/85 text-[11px] font-mono font-black text-amber-300 leading-none py-0.5 shadow pointer-events-none">x${effectiveQty}</span>`
+        ? `<span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-slate-950/85 text-[11px] font-mono font-black text-amber-300 leading-none py-0.5 shadow pointer-events-none z-10">x${effectiveQty}</span>`
         : "";
 
       cell.innerHTML = `
@@ -189,12 +197,12 @@ function renderGameGridChest() {
     } else if (hasCropImage) {
       if (!isSelected) cell.style.borderColor = "#f59e0b";
       const qtyBadgeHtml = (showQtyOverlay && effectiveQty > 1)
-        ? `<span class="absolute top-0.5 right-0.5 px-1 rounded bg-slate-950/85 text-[10px] font-mono font-black text-amber-300 leading-none py-0.5 shadow pointer-events-none">x${effectiveQty}</span>`
+        ? `<span class="absolute top-0.5 right-0.5 px-1 rounded bg-slate-950/85 text-[10px] font-mono font-black text-amber-300 leading-none py-0.5 shadow pointer-events-none z-10">x${effectiveQty}</span>`
         : "";
       cell.innerHTML = `
         <img src="${displayImg}" class="w-full h-full object-contain bg-slate-950 rounded-[inherit] opacity-85">
         ${qtyBadgeHtml}
-        <span class="absolute bottom-0.5 left-0.5 right-0.5 text-center rounded bg-amber-950/90 text-[9px] font-bold text-amber-300 leading-none py-0.5 pointer-events-none">Chưa tên</span>
+        <span class="absolute bottom-0.5 left-0.5 right-0.5 text-center rounded bg-amber-950/90 text-[9px] font-bold text-amber-300 leading-none py-0.5 pointer-events-none z-10">Chưa tên</span>
       `;
     }
 
