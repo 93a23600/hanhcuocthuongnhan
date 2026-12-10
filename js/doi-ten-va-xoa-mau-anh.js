@@ -26,13 +26,12 @@ window.renameSampleGroupFromLibrary = function(oldName) {
   }
   appState.learnedIcons[cleanNew] = appState.learnedIcons[cleanNew].concat(collected);
 
-  // 2. Cập nhật từ điển tên & danh sách đen
-  if (Array.isArray(appState.deletedKnownItems)) {
-    if (lowerOld !== lowerNew && !appState.deletedKnownItems.some(n => n.trim().toLowerCase() === lowerOld)) {
-      appState.deletedKnownItems.push(cleanOld);
-    }
-    appState.deletedKnownItems = appState.deletedKnownItems.filter(n => n.trim().toLowerCase() !== lowerNew);
+  // 2. Cập nhật từ điển tên & danh sách đen vĩnh viễn
+  if (!Array.isArray(appState.deletedKnownItems)) appState.deletedKnownItems = [];
+  if (lowerOld !== lowerNew && !appState.deletedKnownItems.some(n => n.trim().toLowerCase() === lowerOld)) {
+    appState.deletedKnownItems.push(cleanOld);
   }
+  appState.deletedKnownItems = appState.deletedKnownItems.filter(n => n.trim().toLowerCase() !== lowerNew);
 
   if (typeof KNOWN_ITEMS !== "undefined" && Array.isArray(KNOWN_ITEMS)) {
     KNOWN_ITEMS = KNOWN_ITEMS.filter(n => n.trim().toLowerCase() !== lowerOld);
@@ -43,7 +42,39 @@ window.renameSampleGroupFromLibrary = function(oldName) {
     appState.customKnownItems.push(cleanNew);
   }
 
-  // 3. Đồng bộ tên các ô trong tất cả rương
+  // 3. Đồng bộ quy tắc số, trang bị, bỏ qua & snapshot
+  (appState.trainedNumberErrors || []).forEach(r => {
+    if ((r.itemName || "").trim().toLowerCase() === lowerOld) {
+      r.itemName = cleanNew;
+    }
+  });
+
+  const wasEquip = (appState.equipmentItems || []).some(n => n.trim().toLowerCase() === lowerOld);
+  appState.equipmentItems = (appState.equipmentItems || []).filter(n => n.trim().toLowerCase() !== lowerOld);
+  if (wasEquip && !appState.equipmentItems.some(n => n.trim().toLowerCase() === lowerNew)) {
+    appState.equipmentItems.push(cleanNew);
+  }
+
+  const wasIgnored = (appState.ignoredItems || []).some(n => n.trim().toLowerCase() === lowerOld);
+  appState.ignoredItems = (appState.ignoredItems || []).filter(n => n.trim().toLowerCase() !== lowerOld);
+  if (wasIgnored && !appState.ignoredItems.some(n => n.trim().toLowerCase() === lowerNew)) {
+    appState.ignoredItems.push(cleanNew);
+  }
+
+  if (appState.snapshot) {
+    let snapQty = 0;
+    Object.keys(appState.snapshot).forEach(k => {
+      if (k.trim().toLowerCase() === lowerOld) {
+        snapQty += (parseInt(appState.snapshot[k], 10) || 0);
+        delete appState.snapshot[k];
+      }
+    });
+    if (snapQty > 0) {
+      appState.snapshot[cleanNew] = (appState.snapshot[cleanNew] || 0) + snapQty;
+    }
+  }
+
+  // 4. Đồng bộ tên các ô trong tất cả rương (giữ nguyên ảnh cắt cropImg)
   (appState.chests || []).forEach(chest => {
     (chest.slots || []).forEach(slot => {
       if (slot && slot.name && slot.name.trim().toLowerCase() === lowerOld) {
@@ -52,7 +83,10 @@ window.renameSampleGroupFromLibrary = function(oldName) {
     });
   });
 
+  // 5. Giữ đúng tên mới đang chọn và tự cuộn tới đúng dòng đó
   window.selectedSampleItemName = cleanNew;
+  window.shouldScrollActiveSampleIntoView = true;
+
   saveBrainState();
   saveChestsState();
   if (typeof renderSampleLibraryManager === "function") renderSampleLibraryManager();
@@ -66,6 +100,21 @@ window.deleteEntireSampleGroup = function(itemName) {
 
   if (!confirm(`Xóa tên mẫu [${cleanName}] và toàn bộ ảnh mẫu AI của nó (giữ nguyên ảnh cắt thực tế trên các ô rương)?`)) {
     return;
+  }
+
+  // Ghi vị trí cuộn hiện tại và chọn sẵn item kế tiếp để không bị đá lên đầu danh sách
+  const listEl = document.getElementById("sampleLibraryNamesScrollBox");
+  if (listEl) window.sampleNamesListScrollTop = listEl.scrollTop;
+
+  let nextSelectedName = "";
+  if (typeof getSampleLibraryGroups === "function") {
+    const q = (window.sampleLibrarySearchQuery || "").trim().toLowerCase();
+    const visibleGroups = getSampleLibraryGroups().filter(g => g.name.toLowerCase().includes(q));
+    const curIdx = visibleGroups.findIndex(g => g.name.toLowerCase() === lowerTarget);
+    if (curIdx >= 0) {
+      const nextGroup = visibleGroups[curIdx + 1] || visibleGroups[curIdx - 1];
+      if (nextGroup) nextSelectedName = nextGroup.name;
+    }
   }
 
   if (!Array.isArray(appState.deletedKnownItems)) appState.deletedKnownItems = [];
@@ -84,6 +133,18 @@ window.deleteEntireSampleGroup = function(itemName) {
     });
   }
 
+  appState.trainedNumberErrors = (appState.trainedNumberErrors || []).filter(
+    r => (r.itemName || "").trim().toLowerCase() !== lowerTarget
+  );
+  appState.equipmentItems = (appState.equipmentItems || []).filter(n => n.trim().toLowerCase() !== lowerTarget);
+  appState.ignoredItems = (appState.ignoredItems || []).filter(n => n.trim().toLowerCase() !== lowerTarget);
+
+  if (appState.snapshot) {
+    Object.keys(appState.snapshot).forEach(k => {
+      if (k.trim().toLowerCase() === lowerTarget) delete appState.snapshot[k];
+    });
+  }
+
   // Gỡ tên ở các ô rương nhưng giữ nguyên cropImg gốc
   (appState.chests || []).forEach(chest => {
     (chest.slots || []).forEach((slot, idx) => {
@@ -93,7 +154,7 @@ window.deleteEntireSampleGroup = function(itemName) {
     });
   });
 
-  window.selectedSampleItemName = "";
+  window.selectedSampleItemName = nextSelectedName;
   saveBrainState();
   saveChestsState();
   if (typeof renderSampleLibraryManager === "function") renderSampleLibraryManager();
