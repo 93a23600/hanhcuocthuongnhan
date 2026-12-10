@@ -28,19 +28,23 @@ function ensureSettingsModalDOM() {
         <button type="button" id="btnCloseAppSettings" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
 
-      <!-- Thanh chọn 4 Tab -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 p-1 bg-slate-900 border border-slate-800 rounded-xl gap-1">
-        <button type="button" id="settingsTabAdkBtn" class="py-2 px-2 rounded-lg text-xs font-bold bg-emerald-600 text-white transition">
+      <!-- Thanh chọn Tab: 4 tab hàng trên, Tab 5 tự động xuống hàng dưới -->
+      <div class="flex flex-wrap p-1 bg-slate-900 border border-slate-800 rounded-xl gap-1">
+        <button type="button" id="settingsTabAdkBtn" class="flex-1 min-w-[23%] py-2 px-2 rounded-lg text-xs font-bold bg-emerald-600 text-white transition">
           1. ADK / TBQ
         </button>
-        <button type="button" id="settingsTabEquipBtn" class="py-2 px-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+        <button type="button" id="settingsTabEquipBtn" class="flex-1 min-w-[23%] py-2 px-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
           2. Trang Bị (<span id="settingsEquipCount">0</span>)
         </button>
-        <button type="button" id="settingsTabReportAccBtn" class="py-2 px-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+        <button type="button" id="settingsTabReportAccBtn" class="flex-1 min-w-[23%] py-2 px-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
           3. Acc Báo Cáo (<span id="settingsReportAccCount">${includedCount}/${allAccs.length}</span>)
         </button>
-        <button type="button" id="settingsTabManageItemsBtn" class="py-2 px-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+        <button type="button" id="settingsTabManageItemsBtn" class="flex-1 min-w-[23%] py-2 px-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
           4. Quản Lý Đồ (<span id="settingsManageItemCount">${totalItemsCount}</span>)
+        </button>
+        <button type="button" id="settingsTabAiPromptBtn" class="w-full py-2 px-3 rounded-lg text-xs font-semibold text-slate-400 hover:text-white border-t border-slate-800/80 transition flex items-center justify-center gap-1.5">
+          <i data-lucide="terminal" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span>5. Câu Lệnh AI (Prompt)</span>
         </button>
       </div>
 
@@ -82,6 +86,31 @@ function ensureSettingsModalDOM() {
           <input type="text" id="settingsManageItemSearch" placeholder="Tìm vật phẩm để đổi tên, gộp vào món khác hoặc xóa..." class="w-full pl-8 pr-3 py-2 text-xs bg-slate-950 border border-slate-700 rounded-xl text-slate-200 focus:outline-none focus:border-amber-500">
         </div>
         <div id="settingsManageItemList" class="flex-1 overflow-y-auto space-y-1.5 pr-1 max-h-72"></div>
+      </div>
+
+      <!-- NỘI DUNG TAB 5: CÂU LỆNH AI (PROMPT) -->
+      <div id="settingsViewAiPrompt" class="hidden flex-1 flex flex-col overflow-hidden space-y-2.5">
+        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] text-slate-300 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span>Chỉnh trực tiếp yêu cầu gửi cho Gemini AI. Giữ nguyên các biến </span>
+            <code class="text-amber-300">{{GRID_INSTRUCTION}}</code>,
+            <code class="text-emerald-300">{{VALID_ITEM_NAMES}}</code>,
+            <code class="text-sky-300">{{TRAINING_NOTES}}</code>
+            <span> để hệ thống tự nạp dữ liệu thật.</span>
+          </div>
+          <span id="settingsAiPromptStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Mặc định hệ thống</span>
+        </div>
+
+        <textarea id="settingsAiPromptTextarea" rows="12" spellcheck="false" class="w-full flex-1 p-3 text-xs font-mono leading-relaxed bg-[#090d12] border border-slate-700 rounded-xl text-slate-200 focus:outline-none focus:border-amber-500 resize-y min-h-[220px]"></textarea>
+
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button type="button" id="btnResetDefaultAiPrompt" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+            Khôi Phục Mặc Định
+          </button>
+          <button type="button" id="btnSaveCustomAiPrompt" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white shadow transition">
+            Lưu Câu Lệnh AI
+          </button>
+        </div>
       </div>
 
       <div class="pt-3 border-t border-slate-800 flex justify-end">
