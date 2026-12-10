@@ -50,6 +50,7 @@ window.promptAddNewChest = function() {
   appState.viewingChest = cleanTitle;
   appState.selectedSlotIndex = 0;
   saveChestsState();
+  renderGameGridChest();
   showToast(`Đã tạo [${cleanTitle}] cho tài khoản [${acc}]!`, "success");
 };
 
@@ -143,7 +144,6 @@ function renderGameGridChest() {
       ? (effectiveQty > 0 ? `[Ô ${i + 1}] ${slot.name} (x${effectiveQty})` : `[Ô ${i + 1}] ${slot.name}`)
       : (hasCropImage ? `Ô ${i + 1} (Chưa đặt tên${effectiveQty > 0 ? ` • AI: x${effectiveQty}` : ""})` : `Ô ${i + 1} (Trống)`);
 
-    // 1. LUÔN DÙNG DUY NHẤT ẢNH CẮT RIÊNG CỦA CHÍNH Ô ĐÓ (slot.cropImg), TUYỆT ĐỐI KHÔNG LẤY ẢNH KHÁC ĐÈ LÊN
     const displayImg = hasCropImage ? slot.cropImg : "";
 
     const qtyBadgeHtml = (showQtyOverlay && effectiveQty > 0)
@@ -183,7 +183,6 @@ function renderGameGridChest() {
         ${qtyBadgeHtml}
       `;
     } else if (hasCropImage) {
-      // Ô đã bị xóa tên hoặc chưa nhận diện tên nhưng vẫn giữ ảnh gốc & hiển thị số lượng AI nếu có
       if (!isSelected) cell.style.borderColor = "#f59e0b";
       cell.innerHTML = `
         <img src="${displayImg}" class="w-full h-full object-fill bg-slate-950 rounded-[inherit] opacity-85">
