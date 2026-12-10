@@ -46,6 +46,12 @@ window.jumpToAccountChest = function(acc, chestTitle, slotIdx = 0) {
   appState.selectedSlotIndex = typeof slotIdx === "number" ? slotIdx : 0;
 
   window.switchMainTab("gameGrid");
+
+  if (window.isSampleLibraryOpen) {
+    window.isSampleLibraryOpen = false;
+    if (typeof renderSampleLibraryManager === "function") renderSampleLibraryManager();
+  }
+
   renderAll();
 
   const chestPanel = document.getElementById("tabGameGridView");
@@ -56,12 +62,21 @@ window.jumpToAccountChest = function(acc, chestTitle, slotIdx = 0) {
 };
 
 function initNavigationAndFilterEvents() {
-  // 1. Chuyển Acc đang xem
+  // 1. Chuyển Acc đang xem (nếu đang mở Kho Mẫu thì tự thoát về Rương của Acc đó)
   const selectAcc = document.getElementById("selectViewingAcc");
   if (selectAcc) {
     selectAcc.onchange = (e) => {
       appState.viewingAcc = e.target.value;
       appState.selectedSlotIndex = 0;
+
+      if (window.isSampleLibraryOpen) {
+        window.isSampleLibraryOpen = false;
+        if (typeof renderSampleLibraryManager === "function") {
+          renderSampleLibraryManager();
+          return;
+        }
+      }
+
       renderAll();
     };
   }
