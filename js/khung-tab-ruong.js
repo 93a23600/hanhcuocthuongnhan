@@ -5,6 +5,15 @@ function renderChestTabHTML() {
 
   return `
     <div id="tabGameGridView" class="space-y-3">
+      <!-- Thanh điều khiển trên cùng: đưa "Hiện số lượng AI" lên trên để dễ so sánh -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/90 border border-slate-800 px-3 py-2 rounded-xl text-xs">
+        <span class="text-slate-300 font-semibold">So sánh số quét & số gốc trên rương</span>
+        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none px-2.5 py-1 rounded-lg bg-slate-900 border border-amber-500/40 hover:border-amber-400 text-amber-300 font-bold transition" title="Bật/tắt lớp số AI để đối chiếu với số thật trên ảnh">
+          <input type="checkbox" id="chkToggleSlotQtyOverlay" ${isShowQty ? "checked" : ""} onchange="toggleSlotQtyOverlay(this.checked)" class="accent-emerald-500 w-3.5 h-3.5 cursor-pointer">
+          <span>Hiện số lượng AI</span>
+        </label>
+      </div>
+
       <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 p-2.5 rounded-xl text-xs">
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-slate-400 font-semibold">Tài khoản:</span>
@@ -15,11 +24,6 @@ function renderChestTabHTML() {
             <span>Thêm Rương</span>
           </button>
         </div>
-
-        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 hover:border-amber-500/60 text-slate-200 font-semibold transition" title="Tắt để nhìn rõ số lượng gốc trên ảnh chụp">
-          <input type="checkbox" id="chkToggleSlotQtyOverlay" ${isShowQty ? "checked" : ""} onchange="toggleSlotQtyOverlay(this.checked)" class="accent-emerald-500 w-3.5 h-3.5 cursor-pointer">
-          <span>Hiện số lượng AI</span>
-        </label>
       </div>
 
       <div class="flex flex-row items-start justify-center gap-3 overflow-x-auto pb-2">
