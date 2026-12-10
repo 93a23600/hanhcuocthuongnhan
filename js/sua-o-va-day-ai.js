@@ -7,8 +7,13 @@ window.updateSidePanelInfo = function(slotIdx, slotData) {
   const nameInp = document.getElementById("sidePanelItemName");
   const qtyInp = document.getElementById("sidePanelItemQty");
   const aiNotice = document.getElementById("sidePanelAiDetectedNotice");
+  const btnEmptySide = document.getElementById("btnSidePanelEmptySlot");
 
   if (badge) badge.textContent = `Ô ${slotIdx + 1}`;
+  if (btnEmptySide) {
+    btnEmptySide.textContent = "Lấy Ra";
+    btnEmptySide.title = "Lấy item ra khỏi ô và trừ/ghi nhận vào báo cáo";
+  }
 
   if (!slotData || (!slotData.name && !slotData.cropImg)) {
     if (cropImgEl) {
@@ -55,6 +60,30 @@ window.updateSidePanelInfo = function(slotIdx, slotData) {
     }
   }
 };
+
+function recordWithdrawnItem(entry) {
+  if (!entry) return;
+  const itemKey = (entry.name || `Ô ${entry.slotIndex + 1} (Chưa tên)`).trim();
+  const qty = Math.max(0, parseInt(entry.qty) || 0);
+
+  if (!appState.withdrawnItems || typeof appState.withdrawnItems !== "object") {
+    appState.withdrawnItems = {};
+  }
+  if (!Array.isArray(appState.withdrawnLogs)) {
+    appState.withdrawnLogs = [];
+  }
+
+  appState.withdrawnItems[itemKey] = (parseInt(appState.withdrawnItems[itemKey]) || 0) + qty;
+  appState.withdrawnLogs.unshift({
+    id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    account: entry.account || "",
+    chest: entry.chest || "",
+    slotIndex: entry.slotIndex,
+    name: itemKey,
+    qty: qty,
+    withdrawnAt: Date.now()
+  });
+}
 
 function initSlotEditorAndTrainingEvents() {
   // 1. Gợi ý thông minh khi gõ tên vật phẩm
@@ -242,23 +271,54 @@ function initSlotEditorAndTrainingEvents() {
     };
   }
 
-  // 4. Làm rỗng tên/số lượng ô (vẫn giữ ảnh gốc của ô để có thể đặt tên lại nếu cần)
+  // 4. Lấy ra khỏi ô -> xóa item ở ô đó & trừ/ghi nhận số lượng vào báo cáo
   const btnEmptySide = document.getElementById("btnSidePanelEmptySlot");
   if (btnEmptySide) {
+    btnEmptySide.textContent = "Lấy Ra";
     btnEmptySide.onclick = () => {
       const chest = appState.chests.find(c => c.account === appState.viewingAcc && c.title === appState.viewingChest);
       if (!chest) return;
       const idx = appState.selectedSlotIndex;
-      if (chest.slots && chest.slots[idx]) {
-        chest.slots[idx] = {
-          ...chest.slots[idx],
-          name: null,
-          qty: 0,
-          cropImg: chest.slots[idx].cropImg || null
-        };
+      const slot = chest.slots ? chest.slots[idx] : null;
+      if (!slot) return;
+
+      const qtyInput = document.getElementById("sidePanelItemQty");
+      const inputQty = qtyInput ? (parseInt(qtyInput.value) || 0) : 0;
+      const slotQty = parseInt(slot.qty) || 0;
+      const origQty = slot.aiOriginalQty !== undefined ? (parseInt(slot.aiOriginalQty) || 0) : 0;
+      const takenQty = slotQty > 0 ? slotQty : (inputQty > 0 ? inputQty : origQty);
+      const itemName = (slot.name || "").trim();
+
+      if (!itemName && takenQty <= 0 && !slot.cropImg) {
+        return showToast(`Ô ${idx + 1} đang trống!`, "info");
       }
-      saveChestsState();
-      showToast(`Đã xóa tên ô ${idx + 1} (vẫn giữ ảnh cắt gốc của ô)`, "info");
+
+      recordWithdrawnItem({
+        account: appState.viewingAcc,
+        chest: appState.viewingChest,
+        slotIndex: idx,
+        name: itemName || `Ô ${idx + 1}`,
+        qty: takenQty
+      });
+
+      chest.slots[idx] = {
+        ...slot,
+        name: null,
+        qty: 0,
+        aiOriginalQty: 0,
+        cropImg: slot.cropImg || null
+      };
+
+      if (typeof saveChestsState === "function") saveChestsState();
+      if (typeof saveBrainState === "function") saveBrainState();
+      if (typeof renderAll === "function") {
+        renderAll();
+      } else if (typeof renderGameGridChest === "function") {
+        renderGameGridChest();
+      }
+
+      const displayLabel = itemName || `Ô ${idx + 1}`;
+      showToast(`Đã lấy ra [${displayLabel}] -${takenQty.toLocaleString("vi-VN")} (đã ghi vào báo cáo)`, "info");
     };
   }
 }
