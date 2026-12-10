@@ -77,8 +77,8 @@ function compressSlotCropDataUrl(dataUrl, maxSide = 64, quality = 0.88) {
 function _applyBrainObject(parsedBrain) {
   if (!parsedBrain || typeof parsedBrain !== "object") return;
   appState.learnedGridCrop = parsedBrain.learnedGridCrop || { top: 0, bottom: 0, left: 0, right: 0 };
-  appState.deletedKnownItems = parsedBrain.deletedKnownItems || [];
-  const deletedSet = new Set(appState.deletedKnownItems.map(s => s.trim().toLowerCase()));
+  appState.deletedKnownItems = Array.isArray(parsedBrain.deletedKnownItems) ? parsedBrain.deletedKnownItems : [];
+  const deletedSet = new Set(appState.deletedKnownItems.map(s => String(s).trim().toLowerCase()));
 
   const rawIcons = parsedBrain.learnedIcons || {};
   const normalizedIcons = {};
@@ -92,20 +92,20 @@ function _applyBrainObject(parsedBrain) {
   }
   appState.learnedIcons = normalizedIcons;
 
-  appState.trainedNumberErrors = parsedBrain.trainedNumberErrors || [];
-  appState.customKnownItems = (parsedBrain.customKnownItems || []).filter(
-    name => !deletedSet.has(name.trim().toLowerCase())
+  appState.trainedNumberErrors = Array.isArray(parsedBrain.trainedNumberErrors) ? parsedBrain.trainedNumberErrors : [];
+  appState.customKnownItems = (Array.isArray(parsedBrain.customKnownItems) ? parsedBrain.customKnownItems : []).filter(
+    name => !deletedSet.has(String(name).trim().toLowerCase())
   );
-  appState.noAdkAccounts = parsedBrain.noAdkAccounts || [];
+  appState.noAdkAccounts = Array.isArray(parsedBrain.noAdkAccounts) ? parsedBrain.noAdkAccounts : [];
   appState.reportIncludedAccounts = Array.isArray(parsedBrain.reportIncludedAccounts) ? parsedBrain.reportIncludedAccounts : null;
   appState.filterReportAccs = !!parsedBrain.filterReportAccs;
-  appState.equipmentItems = parsedBrain.equipmentItems || [];
+  appState.equipmentItems = Array.isArray(parsedBrain.equipmentItems) ? parsedBrain.equipmentItems : [];
   appState.hideEquipment = !!parsedBrain.hideEquipment;
 
   if (typeof KNOWN_ITEMS !== "undefined" && Array.isArray(KNOWN_ITEMS)) {
-    KNOWN_ITEMS = KNOWN_ITEMS.filter(name => !deletedSet.has(name.trim().toLowerCase()));
+    KNOWN_ITEMS = KNOWN_ITEMS.filter(name => !deletedSet.has(String(name).trim().toLowerCase()));
     appState.customKnownItems.forEach(name => {
-      if (!KNOWN_ITEMS.some(k => k.trim().toLowerCase() === name.trim().toLowerCase())) {
+      if (!KNOWN_ITEMS.some(k => String(k).trim().toLowerCase() === String(name).trim().toLowerCase())) {
         KNOWN_ITEMS.push(name);
       }
     });
@@ -114,9 +114,9 @@ function _applyBrainObject(parsedBrain) {
 
 function _applyChestsObject(parsedChests) {
   if (!parsedChests || typeof parsedChests !== "object") return;
-  appState.accounts = parsedChests.accounts || [];
-  appState.chests = parsedChests.chests || [];
-  appState.ignoredItems = parsedChests.ignoredItems || [];
+  appState.accounts = Array.isArray(parsedChests.accounts) ? parsedChests.accounts : [];
+  appState.chests = Array.isArray(parsedChests.chests) ? parsedChests.chests : [];
+  appState.ignoredItems = Array.isArray(parsedChests.ignoredItems) ? parsedChests.ignoredItems : [];
   appState.snapshot = parsedChests.snapshot || null;
   appState.snapshotAt = parsedChests.snapshotAt || (parsedChests.snapshot ? Date.now() : null);
 
@@ -125,12 +125,17 @@ function _applyChestsObject(parsedChests) {
   }
 }
 
-// Lưu cache rương trong RAM để đối chiếu khóa cứng cropImg siêu nhanh (không phụ thuộc localStorage)
+function _makeChestKey(account, title) {
+  return `${String(account || "").trim().toLowerCase()}__${String(title || "").trim().toLowerCase()}`;
+}
+
+// Cache rương trong RAM để theo dõi bản lưu gần nhất
 let _inMemoryChestsSnapshot = new Map();
 function _syncMemoryChestsSnapshot(chestsList) {
   _inMemoryChestsSnapshot.clear();
   (chestsList || []).forEach(c => {
-    _inMemoryChestsSnapshot.set(`${c.account}__${c.title}`, (c.slots || []).map(s => s ? s.cropImg : null));
+    if (!c) return;
+    _inMemoryChestsSnapshot.set(_makeChestKey(c.account, c.title), (c.slots || []).map(s => s ? s.cropImg : null));
   });
 }
 
@@ -191,16 +196,9 @@ async function loadState() {
 }
 
 async function saveChestsState() {
-  // Khóa cứng ảnh từng ô: đối chiếu với bản đã lưu trước đó trong RAM để chống mất cropImg ngoài ý muốn
+  // Dọn cờ tạm nếu có; luôn lưu đúng dữ liệu mới nhất hiện tại của từng ô
   (appState.chests || []).forEach(c => {
-    const prevCrops = _inMemoryChestsSnapshot.get(`${c.account}__${c.title}`) || [];
-    if (!Array.isArray(c.slots)) return;
-    c.slots.forEach((s, idx) => {
-      if (!s) return;
-      if (!s.cropImg && !c._isNewImageUpload && prevCrops[idx]) {
-        s.cropImg = prevCrops[idx];
-      }
-    });
+    if (!c || typeof c !== "object") return;
     delete c._isNewImageUpload;
   });
 
@@ -213,23 +211,33 @@ async function saveChestsState() {
   };
 
   try {
-    // Lưu trực tiếp vào IndexedDB (hỗ trợ hàng trăm MB - hàng GB, giữ nguyên ảnh 1:1 sắc nét)
     await idbSetItem(STORAGE_CHESTS_KEY, payload);
     _syncMemoryChestsSnapshot(appState.chests);
     try { localStorage.removeItem(STORAGE_CHESTS_KEY); } catch (_) {}
   } catch (err) {
     console.warn("Lỗi lưu IndexedDB, thử dự phòng localStorage...", err);
     try {
-      for (const c of (appState.chests || [])) {
-        if (!Array.isArray(c.slots)) continue;
-        for (let i = 0; i < c.slots.length; i++) {
-          const s = c.slots[i];
-          if (s && s.cropImg) {
-            s.cropImg = await compressSlotCropDataUrl(s.cropImg, 56, 0.78);
-          }
-        }
-      }
-      localStorage.setItem(STORAGE_CHESTS_KEY, JSON.stringify(payload));
+      const compressedChests = await Promise.all(
+        (appState.chests || []).map(async (c) => ({
+          ...c,
+          slots: Array.isArray(c.slots)
+            ? await Promise.all(
+                c.slots.map(async (s) => {
+                  if (!s) return null;
+                  return {
+                    ...s,
+                    cropImg: s.cropImg ? await compressSlotCropDataUrl(s.cropImg, 56, 0.78) : null
+                  };
+                })
+              )
+            : []
+        }))
+      );
+
+      localStorage.setItem(STORAGE_CHESTS_KEY, JSON.stringify({
+        ...payload,
+        chests: compressedChests
+      }));
       _syncMemoryChestsSnapshot(appState.chests);
     } catch (e2) {
       alert("Bộ nhớ trình duyệt đã đầy! Hãy bấm 'Xuất Não AI' để sao lưu dữ liệu.");
