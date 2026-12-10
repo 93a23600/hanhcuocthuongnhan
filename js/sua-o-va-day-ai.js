@@ -271,7 +271,7 @@ function initSlotEditorAndTrainingEvents() {
     };
   }
 
-// 4. Lấy ra -> xóa sạch item khỏi ô (trở về ô trống hoàn toàn, giữ nguyên ảnh mẫu train trong learnedIcons) & ghi vào báo cáo
+// 4. Lấy ra -> ghi vào báo cáo & đè ảnh mẫu item "trống" (nếu có trong learnedIcons), giữ nguyên kho mẫu AI
   const btnEmptySide = document.getElementById("btnSidePanelEmptySlot");
   if (btnEmptySide) {
     btnEmptySide.textContent = "Lấy Ra";
@@ -301,12 +301,28 @@ function initSlotEditorAndTrainingEvents() {
         qty: takenQty
       });
 
-      // Trả ô về trạng thái ô trống hoàn toàn (không ảnh hưởng learnedIcons / bộ não AI)
+      // Tìm ảnh mẫu của item "trống" trong learnedIcons (không xóa learnedIcons)
+      let emptySampleImg = null;
+      if (appState.learnedIcons) {
+        const emptyKey = Object.keys(appState.learnedIcons).find(
+          k => k.trim().toLowerCase() === "trống" || k.trim().toLowerCase() === "trong"
+        );
+        if (emptyKey) {
+          const samples = appState.learnedIcons[emptyKey];
+          if (Array.isArray(samples) && samples.length > 0) {
+            emptySampleImg = samples[samples.length - 1]?.img || samples[0]?.img || null;
+          } else if (samples && typeof samples === "object") {
+            emptySampleImg = samples.img || null;
+          }
+        }
+      }
+
+      // Đè ảnh mẫu "trống" vào ô và xóa tên/số lượng của item cũ
       chest.slots[idx] = {
         name: null,
         qty: 0,
         aiOriginalQty: 0,
-        cropImg: null
+        cropImg: emptySampleImg
       };
 
       if (typeof saveChestsState === "function") saveChestsState();
@@ -318,7 +334,8 @@ function initSlotEditorAndTrainingEvents() {
       }
 
       const displayLabel = itemName || `Ô ${idx + 1}`;
-      showToast(`Đã lấy ra [${displayLabel}] -${takenQty.toLocaleString("vi-VN")} (ô đã về trống & ghi vào báo cáo)`, "info");
+      const imgNote = emptySampleImg ? "đã đè ảnh mẫu trống" : "ô trống (chưa có mẫu trống)";
+      showToast(`Đã lấy ra [${displayLabel}] -${takenQty.toLocaleString("vi-VN")} (${imgNote} & ghi báo cáo)`, "info");
     };
   }
 }
