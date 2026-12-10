@@ -4,11 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Kiểm Kho Game AI - Auto Inventory Auditor</title>
+
+  <!-- 1. Thư viện giao diện Tailwind CSS, Font Inter & Bộ Icon Lucide -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- 2. Cấu hình bảng màu tối (Dark Mode) & font mặc định cho hệ thống -->
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -27,72 +31,103 @@
 </head>
 <body class="bg-[#0b0f17] text-slate-200 min-h-screen font-sans antialiased flex flex-col selection:bg-emerald-500 selection:text-white">
 
-  <!-- Các điểm neo (Anchor) cố định để các file JS tự bơm giao diện vào -->
+  <!-- 3. Các điểm neo (Anchor) cố định để các module JS tự bơm khung giao diện vào -->
   <div id="appHeaderMount"></div>
   <main id="appMainMount" class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6"></main>
   <div id="appModalsMount"></div>
   <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
-<!-- Danh sách đầy đủ toàn bộ module (đúng thứ tự phụ thuộc) -->
-<script src="js/data.js"></script>
-<script src="js/bo-nho-du-lieu.js"></script>
-<script src="js/luu-tai-du-lieu.js"></script>
-<script src="js/tinh-toan-tong-kho.js"></script>
-<script src="js/state.js"></script>
-<script src="js/khung-tieu-de.js"></script>
-<script src="js/khung-dan-anh.js"></script>
-<script src="js/thanh-dieu-huong.js"></script>
-<script src="js/khung-tab-ruong.js"></script>
-<script src="js/khung-tab-bao-cao.js"></script>
-<script src="js/khung-tab-bien-dong.js"></script>
-<script src="js/layout.js"></script>
-<script src="js/modals.js"></script>
-<script src="js/tien-ich-giao-dien.js"></script>
-<script src="js/goi-y-ten-vat-pham.js"></script>
-<script src="js/ve-luoi-ruong-game.js"></script>
-  <script src="js/nut-mo-kho-mau-anh.js"></script>
-  <script src="js/danh-sach-ten-mau-anh.js"></script>
-  <script src="js/luoi-anh-mau-da-luu.js"></script>
-  <script src="js/doi-ten-va-xoa-mau-anh.js"></script>
-  <script src="js/quan-ly-kho-mau-anh.js"></script>
-<script src="js/bang-sua-o-ben-phai.js"></script>
-<script src="js/doi-ten-vat-pham-bao-cao.js"></script>
-<script src="js/cap-nhat-nut-loc-bao-cao.js"></script>
-<script src="js/ve-bang-tong-kho.js"></script>
-<script src="js/ve-bien-dong-kho.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/bam-anh.js"></script>
-<script src="js/can-khung-cat-anh.js"></script>
-  <script src="js/cau-hinh-lenh-ai.js"></script>
-<script src="js/gemini-vision.js"></script>
-<script src="js/api.js"></script>
-<script src="js/bo-dem-hang-doi.js"></script>
-<script src="js/cap-nhat-thanh-tien-trinh.js"></script>
-<script src="js/luong-quet-mot-ruong.js"></script>
-<script src="js/hang-doi-va-da-luong.js"></script>
-<script src="js/lay-danh-sach-vat-pham-he-thong.js"></script>
-<script src="js/xoa-ten-vat-pham.js"></script>
-<script src="js/gop-va-doi-ten-vat-pham.js"></script>
-<script src="js/quan-ly-va-gop-vat-pham.js"></script>
-<script src="js/settings-dom.js"></script>
-<script src="js/settings-tab-adk.js"></script>
-<script src="js/settings-tab-equip.js"></script>
-<script src="js/settings-tab-report-acc.js"></script>
-<script src="js/settings.js"></script>
-<script src="js/ai-tu-can-khung-ruong.js"></script>
-<script src="js/nhap-anh-va-cat-khung.js"></script>
-<script src="js/chon-tai-khoan-nap-ruong.js"></script>
-<script src="js/chon-ruong-nap-anh.js"></script>
-<script src="js/su-kien-dan-va-keo-tha-anh.js"></script>
-<script src="js/can-chinh-va-xac-nhan-khung.js"></script>
-<script src="js/cap-nhat-bang-o-dang-chon.js"></script>
-<script src="js/ghi-nhan-lay-ra-vat-pham.js"></script>
-<script src="js/luu-va-train-icon-o.js"></script>
-<script src="js/day-so-ai-cho-o.js"></script>
-<script src="js/lay-ra-vat-pham-tu-o.js"></script>
-<script src="js/sua-o-va-day-ai.js"></script>
-<script src="js/dieu-huong-va-bo-loc.js"></script>
-<script src="js/sao-luu-va-moc-so-sanh.js"></script>
-<script src="js/app.js"></script>
-  
+
+  <!-- ===================================================================== -->
+  <!-- NHÓM 1: DỮ LIỆU GỐC, BỘ NHỚ LƯU TRỮ & TÍNH TOÁN TỔNG KHO             -->
+  <!-- ===================================================================== -->
+  <script src="js/data.js"></script>                     <!-- Danh sách vật phẩm chuẩn gốc (KNOWN_ITEMS) -->
+  <script src="js/bo-nho-du-lieu.js"></script>           <!-- Khai báo khóa localStorage & biến trạng thái appState -->
+  <script src="js/luu-tai-du-lieu.js"></script>          <!-- Lưu/tải dữ liệu rương hàng ngày & bộ não AI vĩnh viễn -->
+  <script src="js/tinh-toan-tong-kho.js"></script>       <!-- Gom nhóm vật phẩm, lọc trang bị/bỏ qua & tính tổng kho -->
+  <script src="js/state.js"></script>                    <!-- Cổng nối trạng thái trung tâm -->
+
+  <!-- ===================================================================== -->
+  <!-- NHÓM 2: DỰNG KHUNG GIAO DIỆN CHÍNH & CỬA SỔ POPUP (MODALS)            -->
+  <!-- ===================================================================== -->
+  <script src="js/khung-tieu-de.js"></script>            <!-- Thanh tiêu đề trên cùng & các nút công cụ nhanh -->
+  <script src="js/khung-dan-anh.js"></script>            <!-- Khu vực dán ảnh (Ctrl+V), chọn tệp & thanh tiến trình -->
+  <script src="js/thanh-dieu-huong.js"></script>         <!-- Thanh chuyển 3 tab: Rương, Báo Cáo, Biến Động -->
+  <script src="js/khung-tab-ruong.js"></script>          <!-- Khung giao diện tab Rương (lưới 35 ô & bảng sửa ô) -->
+  <script src="js/khung-tab-bao-cao.js"></script>        <!-- Khung giao diện tab Báo Cáo Tổng Hợp Toàn Kho -->
+  <script src="js/khung-tab-bien-dong.js"></script>      <!-- Khung giao diện tab Biến Động (Hao/Đầy & Lấy ra) -->
+  <script src="js/layout.js"></script>                   <!-- Điều phối bơm toàn bộ khung HTML vào trang -->
+  <script src="js/modals.js"></script>                   <!-- Khung các cửa sổ popup (cắt khung ảnh, API key...) -->
+
+  <!-- ===================================================================== -->
+  <!-- NHÓM 3: HIỂN THỊ LƯỚI RƯƠNG, GỢI Ý TÊN & BẢNG SỬA Ô BÊN PHẢI         -->
+  <!-- ===================================================================== -->
+  <script src="js/tien-ich-giao-dien.js"></script>       <!-- Thông báo Toast, trạng thái API & mở popup nạp ảnh -->
+  <script src="js/goi-y-ten-vat-pham.js"></script>       <!-- Bảng gợi ý xổ xuống khi gõ tên vật phẩm -->
+  <script src="js/ve-luoi-ruong-game.js"></script>       <!-- Vẽ lưới rương 35 ô (5x7), chấm màu & mắt xích nối ô -->
+
+  <!-- ===================================================================== -->
+  <!-- NHÓM 4: QUẢN LÝ KHO TÊN MẪU & TOÀN BỘ ẢNH MẪU ĐÃ LƯU                  -->
+  <!-- ===================================================================== -->
+  <script src="js/nut-mo-kho-mau-anh.js"></script>       <!-- Nút bấm cố định ngoài khung rương để mở/đóng Kho Mẫu -->
+  <script src="js/danh-sach-ten-mau-anh.js"></script>    <!-- Cột trái: Danh sách tìm kiếm & chọn tên mẫu hiện có -->
+  <script src="js/luoi-anh-mau-da-luu.js"></script>      <!-- Cột phải: Hiển thị toàn bộ ảnh mẫu & xóa từng ảnh lẻ -->
+  <script src="js/doi-ten-va-xoa-mau-anh.js"></script>   <!-- Xử lý đổi tên mẫu & xóa nguyên nhóm mẫu đồng bộ -->
+  <script src="js/quan-ly-kho-mau-anh.js"></script>      <!-- File mẹ điều phối toàn bộ giao diện Kho Mẫu 2 cột -->
+
+  <!-- ===================================================================== -->
+  <!-- NHÓM 5: BẢNG BÁO CÁO TỔNG KHO, BIẾN ĐỘNG & ĐIỀU PHỐI RENDER UI        -->
+  <!-- ===================================================================== -->
+  <script src="js/bang-sua-o-ben-phai.js"></script>      <!-- Hiển thị chi tiết ô đang chọn ở cột bên phải -->
+  <script src="js/doi-ten-vat-pham-bao-cao.js"></script> <!-- Đổi tên vật phẩm trực tiếp ngay trên bảng Báo Cáo -->
+  <script src="js/cap-nhat-nut-loc-bao-cao.js"></script> <!-- Cập nhật số liệu thống kê & trạng thái các nút lọc -->
+  <script src="js/ve-bang-tong-kho.js"></script>         <!-- Vẽ bảng Tổng Hợp Toàn Kho & thẻ nhảy nhanh tới rương -->
+  <script src="js/ve-bien-dong-kho.js"></script>         <!-- Vẽ danh sách vật phẩm Đầy Lên / Hao Đi / Đã Lấy Ra -->
+  <script src="js/ui.js"></script>                       <!-- Hàm renderAll() điều phối vẽ lại toàn bộ giao diện -->
+
+  <!-- ===================================================================== -->
+  <!-- NHÓM 6: XỬ LÝ ẢNH, NHẬN DIỆN GEMINI VISION & HÀNG ĐỢI ĐA LUỒNG        -->
+  <!-- ===================================================================== -->
+  <script src="js/bam-anh.js"></script>                  <!-- Băm ảnh (Image Hash) & so khớp hình ảnh trực tiếp -->
+  <script src="js/can-khung-cat-anh.js"></script>        <!-- Cắt ảnh rương thành 35 ô (5x7) & lưu cropImg từng ô -->
+  <script src="js/cau-hinh-lenh-ai.js"></script>         <!-- Cấu hình prompt & danh sách model Gemini Vision -->
+  <script src="js/gemini-vision.js"></script>            <!-- Gọi API Gemini Vision để đọc tên & số lượng từng ô -->
+  <script src="js/api.js"></script>                      <!-- Điều phối nhận tác vụ quét rương từ popup nạp ảnh -->
+  <script src="js/bo-dem-hang-doi.js"></script>          <!-- Lưu trạng thái hàng đợi & tính % tiến trình tổng hợp -->
+  <script src="js/cap-nhat-thanh-tien-trinh.js"></script><!-- Đồng bộ thanh tiến trình % đa luồng lên giao diện -->
+  <script src="js/luong-quet-mot-ruong.js"></script>     <!-- Worker chạy độc lập từng rương & áp quy tắc ADK/TBQ -->
+  <script src="js/hang-doi-va-da-luong.js"></script>     <!-- Điều phối chạy song song nhiều luồng quét AI -->
+
+  <!-- ===================================================================== -->
+  <!-- NHÓM 7: CỬA SỔ CÀI ĐẶT & QUẢN LÝ / GỘP VẬT PHẨM (GOM XÃ)              -->
+  <!-- ===================================================================== -->
+  <script src="js/lay-danh-sach-vat-pham-he-thong.js"></script> <!-- Gom toàn bộ vật phẩm duy nhất trong hệ thống -->
+  <script src="js/xoa-ten-vat-pham.js"></script>                <!-- Xóa tên vật phẩm nhưng giữ nguyên ảnh thực tế ô -->
+  <script src="js/gop-va-doi-ten-vat-pham.js"></script>         <!-- Gộp dữ liệu (gom xã) & đổi tên vật phẩm đồng bộ -->
+  <script src="js/quan-ly-va-gop-vat-pham.js"></script>         <!-- Điều phối Tab 4 Cài Đặt: Quản lý & Gộp vật phẩm -->
+  <script src="js/settings-dom.js"></script>                    <!-- Dựng khung HTML modal Cài Đặt -->
+  <script src="js/settings-tab-adk.js"></script>                <!-- Tab 1 Cài Đặt: Phân loại Âm Dương Kính / Thiết Bát Quái -->
+  <script src="js/settings-tab-equip.js"></script>              <!-- Tab 2 Cài Đặt: Đánh dấu vật phẩm thuộc nhóm Trang Bị -->
+  <script src="js/settings-tab-report-acc.js"></script>         <!-- Tab 3 Cài Đặt: Chọn tài khoản hiển thị trong Báo Cáo -->
+  <script src="js/settings.js"></script>                        <!-- Điều phối mở/đóng & chuyển tab cửa sổ Cài Đặt -->
+
+  <!-- ===================================================================== -->
+  <!-- NHÓM 8: NHẬP ẢNH RƯƠNG, CHỈNH SỬA Ô, ĐIỀU HƯỚNG & KHỞI ĐỘNG APP       -->
+  <!-- ===================================================================== -->
+  <script src="js/ai-tu-can-khung-ruong.js"></script>           <!-- AI tự động dò viền khung lưới 35 ô khi nạp ảnh -->
+  <script src="js/nhap-anh-va-cat-khung.js"></script>           <!-- Điều phối luồng nhập ảnh & mở popup căn khung -->
+  <script src="js/chon-tai-khoan-nap-ruong.js"></script>        <!-- Dropdown chọn/nhập tên tài khoản khi nạp ảnh rương -->
+  <script src="js/chon-ruong-nap-anh.js"></script>              <!-- Các nút chọn Rương 1/2/3/tùy chỉnh khi nạp ảnh -->
+  <script src="js/su-kien-dan-va-keo-tha-anh.js"></script>      <!-- Bắt sự kiện dán Ctrl+V, kéo thả & chọn tệp ảnh -->
+  <script src="js/can-chinh-va-xac-nhan-khung.js"></script>     <!-- Xử lý 4 thanh trượt căn viền & xác nhận đẩy vào hàng đợi -->
+  <script src="js/cap-nhat-bang-o-dang-chon.js"></script>       <!-- Cập nhật ảnh, tên, số lượng ô đang chọn bên phải -->
+  <script src="js/ghi-nhan-lay-ra-vat-pham.js"></script>        <!-- Lưu lịch sử vật phẩm đã lấy ra tiêu hao -->
+  <script src="js/luu-va-train-icon-o.js"></script>             <!-- Lưu tên ô, nạp mẫu icon mới & quét đồng bộ 35 ô -->
+  <script src="js/day-so-ai-cho-o.js"></script>                 <!-- Dạy AI sửa số đọc sai & áp dụng ngay cho các ô trùng -->
+  <script src="js/lay-ra-vat-pham-tu-o.js"></script>            <!-- Xử lý nút Lấy Ra: làm rỗng ô & trừ vào thống kê -->
+  <script src="js/sua-o-va-day-ai.js"></script>                 <!-- Điều phối bảng chỉnh sửa ô & huấn luyện AI bên phải -->
+  <script src="js/dieu-huong-va-bo-loc.js"></script>            <!-- Chuyển tab, chọn tài khoản, tìm kiếm, lọc & sắp xếp -->
+  <script src="js/sao-luu-va-moc-so-sanh.js"></script>          <!-- Lưu mốc Snapshot, xuất Excel, sao lưu JSON & API Key -->
+  <script src="js/app.js"></script>                             <!-- File khởi động tổng kích hoạt toàn bộ ứng dụng -->
+
 </body>
 </html>
