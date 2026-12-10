@@ -84,8 +84,8 @@ function renderChestSelectorButtons() {
 
 function getEffectiveSlotQty(slot) {
   if (!slot) return 0;
-  const qty = parseInt(slot.qty) || 0;
-  const origQty = slot.aiOriginalQty !== undefined ? (parseInt(slot.aiOriginalQty) || 0) : 0;
+  const qty = parseInt(slot.qty, 10) || 0;
+  const origQty = slot.aiOriginalQty !== undefined ? (parseInt(slot.aiOriginalQty, 10) || 0) : 0;
   return qty > 0 ? qty : origQty;
 }
 
@@ -106,7 +106,7 @@ function renderGameGridChest() {
   const currentChestLabel = document.getElementById("currentChestLabel");
 
   if (currentChestLabel) {
-    currentChestLabel.textContent = `${appState.viewingAcc || 'Chưa chọn'} - ${appState.viewingChest}`;
+    currentChestLabel.textContent = `${appState.viewingAcc || 'Chưa chọn'} - ${appState.viewingChest || ''}`;
   }
 
   if (!container) return;
@@ -141,14 +141,11 @@ function renderGameGridChest() {
     const cell = document.createElement("div");
     cell.className = `game-slot-cell relative ${(hasItem || hasCropImage) ? 'has-item' : 'is-empty'} ${isSelected ? 'ring-2 ring-white z-10' : ''}`;
     cell.title = hasItem
-      ? (effectiveQty > 0 ? `[Ô ${i + 1}] ${slot.name} (x${effectiveQty})` : `[Ô ${i + 1}] ${slot.name}`)
+      ? (effectiveQty > 1 ? `[Ô ${i + 1}] ${slot.name} (x${effectiveQty})` : `[Ô ${i + 1}] ${slot.name}`)
       : (hasCropImage ? `Ô ${i + 1} (Chưa đặt tên${effectiveQty > 0 ? ` • AI: x${effectiveQty}` : ""})` : `Ô ${i + 1} (Trống)`);
 
+    // Luôn dùng ảnh cắt riêng của chính ô đó (slot.cropImg)
     const displayImg = hasCropImage ? slot.cropImg : "";
-
-    const qtyBadgeHtml = (showQtyOverlay && effectiveQty > 0)
-      ? `<span class="absolute top-0.5 right-0.5 px-1 rounded bg-slate-950/90 border border-amber-500/40 text-[10px] font-mono font-black text-amber-300 leading-none py-0.5 shadow pointer-events-none z-20">x${effectiveQty}</span>`
-      : "";
 
     if (hasItem) {
       const normName = slot.name.trim().toLowerCase();
@@ -173,8 +170,15 @@ function renderGameGridChest() {
       }
 
       const visualHtml = displayImg
-        ? `<img src="${displayImg}" class="w-full h-full object-fill bg-slate-950 rounded-[inherit]">`
+        ? `<img src="${displayImg}" class="w-full h-full object-contain bg-slate-950 rounded-[inherit]">`
         : `<div class="w-full h-full flex items-center justify-center p-1 text-center text-[9px] font-semibold text-slate-300 leading-tight bg-slate-900/90">${slot.name}</div>`;
+
+      const isSingleEquip = (appState.equipmentItems || []).some(e => e.trim().toLowerCase() === normName);
+      const shouldShowQtyBadge = showQtyOverlay && effectiveQty > 1 && !isSingleEquip && slot.hasStackNum !== false;
+
+      const qtyBadgeHtml = shouldShowQtyBadge
+        ? `<span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-slate-950/85 text-[11px] font-mono font-black text-amber-300 leading-none py-0.5 shadow pointer-events-none">x${effectiveQty}</span>`
+        : "";
 
       cell.innerHTML = `
         ${dotHtml}
@@ -184,8 +188,11 @@ function renderGameGridChest() {
       `;
     } else if (hasCropImage) {
       if (!isSelected) cell.style.borderColor = "#f59e0b";
+      const qtyBadgeHtml = (showQtyOverlay && effectiveQty > 1)
+        ? `<span class="absolute top-0.5 right-0.5 px-1 rounded bg-slate-950/85 text-[10px] font-mono font-black text-amber-300 leading-none py-0.5 shadow pointer-events-none">x${effectiveQty}</span>`
+        : "";
       cell.innerHTML = `
-        <img src="${displayImg}" class="w-full h-full object-fill bg-slate-950 rounded-[inherit] opacity-85">
+        <img src="${displayImg}" class="w-full h-full object-contain bg-slate-950 rounded-[inherit] opacity-85">
         ${qtyBadgeHtml}
         <span class="absolute bottom-0.5 left-0.5 right-0.5 text-center rounded bg-amber-950/90 text-[9px] font-bold text-amber-300 leading-none py-0.5 pointer-events-none">Chưa tên</span>
       `;
