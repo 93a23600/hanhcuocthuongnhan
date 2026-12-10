@@ -12,7 +12,7 @@ window.updateSidePanelInfo = function(slotIdx, slotData) {
   if (badge) badge.textContent = `Ô ${slotIdx + 1}`;
   if (btnEmptySide) {
     btnEmptySide.textContent = "Lấy Ra";
-    btnEmptySide.title = "Lấy item ra khỏi ô và trừ/ghi nhận vào báo cáo";
+    btnEmptySide.title = "Lấy item ra khỏi ô (xóa luôn ảnh, tên, số lượng) và ghi/trừ vào báo cáo";
   }
 
   if (!slotData || (!slotData.name && !slotData.cropImg)) {
@@ -271,7 +271,7 @@ function initSlotEditorAndTrainingEvents() {
     };
   }
 
-  // 4. Lấy ra khỏi ô -> xóa item ở ô đó & trừ/ghi nhận số lượng vào báo cáo
+  // 4. Lấy ra -> xóa luôn ảnh, tên & số lượng của ô đó và trừ/ghi nhận vào báo cáo
   const btnEmptySide = document.getElementById("btnSidePanelEmptySlot");
   if (btnEmptySide) {
     btnEmptySide.textContent = "Lấy Ra";
@@ -302,11 +302,10 @@ function initSlotEditorAndTrainingEvents() {
       });
 
       chest.slots[idx] = {
-        ...slot,
         name: null,
         qty: 0,
         aiOriginalQty: 0,
-        cropImg: slot.cropImg || null
+        cropImg: null
       };
 
       if (typeof saveChestsState === "function") saveChestsState();
@@ -318,7 +317,7 @@ function initSlotEditorAndTrainingEvents() {
       }
 
       const displayLabel = itemName || `Ô ${idx + 1}`;
-      showToast(`Đã lấy ra [${displayLabel}] -${takenQty.toLocaleString("vi-VN")} (đã ghi vào báo cáo)`, "info");
+      showToast(`Đã lấy ra [${displayLabel}] -${takenQty.toLocaleString("vi-VN")} (đã xóa khỏi ô & ghi vào báo cáo)`, "info");
     };
   }
 }
