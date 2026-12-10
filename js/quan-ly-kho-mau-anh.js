@@ -2,7 +2,6 @@
 
 function getChestAndSidePanelElements() {
   const gridSlots = document.getElementById("gameGridSlotsContainer");
-  // Tìm khung bao ngoài của lưới rương (chứa tiêu đề rương + 35 ô)
   const chestBox =
     document.querySelector(".game-chest-window")?.parentElement ||
     gridSlots?.closest(".rounded-2xl")?.parentElement ||
@@ -14,14 +13,26 @@ function getChestAndSidePanelElements() {
   }
 
   const flexRow = chestBox.parentElement;
-  const sidePanel = Array.from(flexRow.children).find(
-    (el) =>
-      el !== chestBox &&
-      el.id !== "sampleLibraryOuterRail" &&
-      el.id !== "sampleLibraryFullAreaPanel"
-  ) || null;
+  const sidePanel =
+    Array.from(flexRow.children).find(
+      (el) =>
+        el !== chestBox &&
+        el.id !== "sampleLibraryOuterRail" &&
+        el.id !== "sampleLibraryFullAreaPanel"
+    ) || null;
 
   return { flexRow, chestBox, sidePanel };
+}
+
+function setElementVisibility(el, visible) {
+  if (!el) return;
+  if (visible) {
+    el.classList.remove("hidden");
+    el.style.display = "";
+  } else {
+    el.classList.add("hidden");
+    el.style.display = "none";
+  }
 }
 
 window.renderSampleLibraryManager = function() {
@@ -35,20 +46,23 @@ window.renderSampleLibraryManager = function() {
   let fullPanel = document.getElementById("sampleLibraryFullAreaPanel");
 
   if (!window.isSampleLibraryOpen) {
-    // Chế độ RƯƠNG: ẩn hoàn toàn kho mẫu, hiện lại toàn bộ khu rương + ô đang chọn
+    // Chế độ RƯƠNG: ẩn hẳn kho mẫu, hiện lại đầy đủ rương + panel bên phải
     if (fullPanel) {
-      fullPanel.classList.add("hidden");
+      setElementVisibility(fullPanel, false);
       fullPanel.innerHTML = "";
     }
-    if (chestBox) chestBox.classList.remove("hidden");
-    if (sidePanel) sidePanel.classList.remove("hidden");
-    if (typeof renderGameGridChest === "function") renderGameGridChest();
+    setElementVisibility(chestBox, true);
+    setElementVisibility(sidePanel, true);
+
+    if (typeof renderGameGridChest === "function") {
+      renderGameGridChest();
+    }
     return;
   }
 
-  // Chế độ KHO MẪU: ẩn hoàn toàn rương và ô đang chọn, chỉ hiện kho mẫu độc lập
-  if (chestBox) chestBox.classList.add("hidden");
-  if (sidePanel) sidePanel.classList.add("hidden");
+  // Chế độ KHO MẪU: ẩn hẳn rương và panel bên phải, chỉ hiển thị kho mẫu độc lập
+  setElementVisibility(chestBox, false);
+  setElementVisibility(sidePanel, false);
 
   if (!fullPanel) {
     fullPanel = document.createElement("div");
@@ -56,15 +70,18 @@ window.renderSampleLibraryManager = function() {
     flexRow.appendChild(fullPanel);
   }
 
-  fullPanel.className = "flex-1 min-w-0 bg-[#0c131a] border border-slate-800 rounded-2xl p-3.5 shadow-2xl space-y-3";
-  fullPanel.classList.remove("hidden");
+  fullPanel.className =
+    "flex-1 min-w-0 bg-[#0c131a] border border-slate-800 rounded-2xl p-3.5 shadow-2xl space-y-3";
+  setElementVisibility(fullPanel, true);
 
-  const leftColHtml = typeof renderSampleLibraryNamesColumn === "function"
-    ? renderSampleLibraryNamesColumn()
-    : "";
-  const rightColHtml = typeof renderSampleLibraryImagesColumn === "function"
-    ? renderSampleLibraryImagesColumn(window.selectedSampleItemName)
-    : "";
+  const leftColHtml =
+    typeof renderSampleLibraryNamesColumn === "function"
+      ? renderSampleLibraryNamesColumn()
+      : "";
+  const rightColHtml =
+    typeof renderSampleLibraryImagesColumn === "function"
+      ? renderSampleLibraryImagesColumn(window.selectedSampleItemName)
+      : "";
 
   fullPanel.innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
