@@ -1,39 +1,62 @@
 /* FILE MẸ ĐIỀU PHỐI: QUẢN LÝ TÊN MẪU & TẤT CẢ ẢNH MẪU (js/quan-ly-kho-mau-anh.js) */
 
+function getChestAndSidePanelElements() {
+  const gridSlots = document.getElementById("gameGridSlotsContainer");
+  // Tìm khung bao ngoài của lưới rương (chứa tiêu đề rương + 35 ô)
+  const chestBox =
+    document.querySelector(".game-chest-window")?.parentElement ||
+    gridSlots?.closest(".rounded-2xl")?.parentElement ||
+    gridSlots?.parentElement?.parentElement ||
+    null;
+
+  if (!chestBox || !chestBox.parentElement) {
+    return { flexRow: null, chestBox: null, sidePanel: null };
+  }
+
+  const flexRow = chestBox.parentElement;
+  const sidePanel = Array.from(flexRow.children).find(
+    (el) =>
+      el !== chestBox &&
+      el.id !== "sampleLibraryOuterRail" &&
+      el.id !== "sampleLibraryFullAreaPanel"
+  ) || null;
+
+  return { flexRow, chestBox, sidePanel };
+}
+
 window.renderSampleLibraryManager = function() {
   if (typeof mountSampleLibraryTriggerButton === "function") {
     mountSampleLibraryTriggerButton();
   }
 
-  const chestBox = document.querySelector(".game-chest-window")?.parentElement;
-  if (!chestBox || !chestBox.parentElement) return;
+  const { flexRow, chestBox, sidePanel } = getChestAndSidePanelElements();
+  if (!flexRow) return;
 
-  const flexRow = chestBox.parentElement;
-  const sidePanel = flexRow.children[flexRow.children.length - 1];
   let fullPanel = document.getElementById("sampleLibraryFullAreaPanel");
 
   if (!window.isSampleLibraryOpen) {
-    if (fullPanel) fullPanel.classList.add("hidden");
-    chestBox.classList.remove("hidden");
-    if (sidePanel && sidePanel !== chestBox && sidePanel.id !== "sampleLibraryOuterRail") {
-      sidePanel.classList.remove("hidden");
+    // Chế độ RƯƠNG: ẩn hoàn toàn kho mẫu, hiện lại toàn bộ khu rương + ô đang chọn
+    if (fullPanel) {
+      fullPanel.classList.add("hidden");
+      fullPanel.innerHTML = "";
     }
+    if (chestBox) chestBox.classList.remove("hidden");
+    if (sidePanel) sidePanel.classList.remove("hidden");
     if (typeof renderGameGridChest === "function") renderGameGridChest();
     return;
   }
 
-  // Ẩn cả khung rương lẫn cột "Ô Đang Chọn" để kho mẫu dùng trọn toàn bộ khu vực
-  chestBox.classList.add("hidden");
-  if (sidePanel && sidePanel !== chestBox && sidePanel.id !== "sampleLibraryOuterRail") {
-    sidePanel.classList.add("hidden");
-  }
+  // Chế độ KHO MẪU: ẩn hoàn toàn rương và ô đang chọn, chỉ hiện kho mẫu độc lập
+  if (chestBox) chestBox.classList.add("hidden");
+  if (sidePanel) sidePanel.classList.add("hidden");
 
   if (!fullPanel) {
     fullPanel = document.createElement("div");
     fullPanel.id = "sampleLibraryFullAreaPanel";
-    fullPanel.className = "flex-1 min-w-0 bg-[#0c131a] border border-slate-800 rounded-2xl p-3.5 shadow-2xl space-y-3";
     flexRow.appendChild(fullPanel);
   }
+
+  fullPanel.className = "flex-1 min-w-0 bg-[#0c131a] border border-slate-800 rounded-2xl p-3.5 shadow-2xl space-y-3";
   fullPanel.classList.remove("hidden");
 
   const leftColHtml = typeof renderSampleLibraryNamesColumn === "function"
