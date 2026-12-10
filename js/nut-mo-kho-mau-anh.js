@@ -1,4 +1,4 @@
-/* MODULE 1: NÚT MỞ KHO MẪU ẢNH Ở MÉP TRÁI RƯƠNG (js/nut-mo-kho-mau-anh.js) */
+/* MODULE 1: NÚT MỞ KHO MẪU ẢNH NẰM NGOÀI KHUNG RƯƠNG (js/nut-mo-kho-mau-anh.js) */
 
 window.isSampleLibraryOpen = false;
 window.selectedSampleItemName = "";
@@ -17,18 +17,18 @@ window.toggleSampleLibraryPanel = function(forceState) {
 };
 
 window.mountSampleLibraryTriggerButton = function() {
-  const gridContainer = document.getElementById("gameGridSlotsContainer");
-  if (!gridContainer || !gridContainer.parentElement) return;
+  const chestBox = document.querySelector(".game-chest-window")?.parentElement;
+  if (!chestBox || !chestBox.parentElement) return;
 
-  const wrapper = gridContainer.parentElement;
-  wrapper.classList.add("relative");
+  const flexRow = chestBox.parentElement; // Hàng ngang chứa Rương (trái) + Ô Đang Chọn (phải)
+  flexRow.classList.add("relative");
 
-  let triggerBox = document.getElementById("sampleLibraryLeftTrigger");
-  if (!triggerBox) {
-    triggerBox = document.createElement("div");
-    triggerBox.id = "sampleLibraryLeftTrigger";
-    triggerBox.className = "mb-2.5 flex items-center justify-between gap-2";
-    wrapper.insertBefore(triggerBox, gridContainer);
+  let sideRail = document.getElementById("sampleLibraryOuterRail");
+  if (!sideRail) {
+    sideRail = document.createElement("div");
+    sideRail.id = "sampleLibraryOuterRail";
+    sideRail.className = "shrink-0 flex flex-col items-center pt-6 pr-1";
+    flexRow.insertBefore(sideRail, chestBox);
   }
 
   const totalGroups = Object.keys(appState.learnedIcons || {}).filter(k => {
@@ -36,19 +36,17 @@ window.mountSampleLibraryTriggerButton = function() {
     return Array.isArray(arr) ? arr.length > 0 : !!arr;
   }).length;
 
-  triggerBox.innerHTML = `
+  sideRail.innerHTML = `
     <button type="button" onclick="toggleSampleLibraryPanel()"
-      class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-md border ${
+      title="Quản lý tên mẫu & toàn bộ ảnh mẫu"
+      class="px-2.5 py-2 rounded-xl text-[11px] font-bold flex flex-col items-center gap-1 transition shadow-lg border ${
         window.isSampleLibraryOpen
-          ? "bg-amber-500 text-slate-950 border-amber-400"
+          ? "bg-amber-500 text-slate-950 border-amber-300"
           : "bg-slate-900 hover:bg-slate-800 text-amber-300 border-amber-500/40"
       }">
-      <i data-lucide="${window.isSampleLibraryOpen ? "arrow-left" : "images"}" class="w-3.5 h-3.5"></i>
-      <span>${window.isSampleLibraryOpen ? "Quay Lại Rương" : `Quản Lý Tên & Ảnh Mẫu (${totalGroups})`}</span>
+      <i data-lucide="${window.isSampleLibraryOpen ? "arrow-left" : "images"}" class="w-4 h-4"></i>
+      <span class="leading-tight text-center">${window.isSampleLibraryOpen ? "Về Rương" : `Kho Mẫu\n(${totalGroups})`}</span>
     </button>
-    <span class="text-[11px] text-slate-500 hidden sm:inline">
-      ${window.isSampleLibraryOpen ? "Chọn tên mẫu bên trái để xem, đổi tên hoặc xóa ảnh mẫu bên phải" : ""}
-    </span>
   `;
 
   if (window.lucide) lucide.createIcons();
