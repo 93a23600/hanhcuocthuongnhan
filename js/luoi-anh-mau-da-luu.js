@@ -4,6 +4,10 @@ window.deleteSingleSampleImage = function(itemName, sampleIdx) {
   const cleanName = (itemName || "").trim();
   if (!cleanName || !appState.learnedIcons) return;
 
+  // Lưu lại vị trí cuộn hiện tại của danh sách tên mẫu bên trái
+  const listEl = document.getElementById("sampleLibraryNamesScrollBox");
+  if (listEl) window.sampleNamesListScrollTop = listEl.scrollTop;
+
   const actualKey = Object.keys(appState.learnedIcons).find(
     k => k.trim().toLowerCase() === cleanName.toLowerCase()
   );
@@ -12,11 +16,12 @@ window.deleteSingleSampleImage = function(itemName, sampleIdx) {
   const val = appState.learnedIcons[actualKey];
   if (Array.isArray(val)) {
     val.splice(sampleIdx, 1);
-    if (val.length === 0) delete appState.learnedIcons[actualKey];
+    // Giữ lại key mảng rỗng [] thay vì delete để không mất chọn mục hiện tại
   } else {
-    delete appState.learnedIcons[actualKey];
+    appState.learnedIcons[actualKey] = [];
   }
 
+  window.selectedSampleItemName = actualKey;
   saveBrainState();
   if (typeof renderSampleLibraryManager === "function") renderSampleLibraryManager();
   if (typeof renderGameGridChest === "function" && !window.isSampleLibraryOpen) renderGameGridChest();
