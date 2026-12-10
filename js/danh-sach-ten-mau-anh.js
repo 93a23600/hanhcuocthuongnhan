@@ -1,8 +1,17 @@
 /* MODULE 3: HIỂN THỊ TOÀN BỘ ẢNH MẪU ĐÃ LƯU - CỘT PHẢI (js/luoi-anh-mau-da-luu.js) */
 
+function escapeHtmlAttr(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 window.deleteSingleSampleImage = function(itemName, sampleIdx) {
   const cleanName = (itemName || "").trim();
-  if (!cleanName || !appState.learnedIcons) return;
+  if (!cleanName || typeof appState === "undefined" || !appState.learnedIcons) return;
 
   // Lưu lại vị trí cuộn hiện tại của danh sách tên mẫu bên trái
   const listEl = document.getElementById("sampleLibraryNamesScrollBox");
@@ -22,10 +31,10 @@ window.deleteSingleSampleImage = function(itemName, sampleIdx) {
   }
 
   window.selectedSampleItemName = actualKey;
-  saveBrainState();
+  if (typeof saveBrainState === "function") saveBrainState();
   if (typeof renderSampleLibraryManager === "function") renderSampleLibraryManager();
   if (typeof renderGameGridChest === "function" && !window.isSampleLibraryOpen) renderGameGridChest();
-  showToast(`Đã xóa 1 ảnh mẫu khỏi [${cleanName}]!`, "info");
+  if (typeof showToast === "function") showToast(`Đã xóa 1 ảnh mẫu khỏi [${cleanName}]!`, "info");
 };
 
 window.renderSampleLibraryImagesColumn = function(selectedName) {
@@ -41,6 +50,7 @@ window.renderSampleLibraryImagesColumn = function(selectedName) {
   const group = groups.find(g => g.name.toLowerCase() === selectedName.toLowerCase());
   const samples = group ? group.samples : [];
   const safeJs = selectedName.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+  const safeHtmlName = escapeHtmlAttr(selectedName);
 
   const imagesHtml = samples.length === 0
     ? `<p class="text-xs text-slate-500 italic text-center py-8 col-span-full">Tên mẫu này chưa có ảnh mẫu AI nào được lưu.</p>`
@@ -64,7 +74,7 @@ window.renderSampleLibraryImagesColumn = function(selectedName) {
       <!-- Thanh đổi tên & xóa nguyên mẫu -->
       <div class="space-y-2 border-b border-slate-800 pb-3">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] font-bold uppercase text-amber-400">Đang xem: ${selectedName} (${samples.length} ảnh)</span>
+          <span class="text-[11px] font-bold uppercase text-amber-400">Đang xem: ${safeHtmlName} (${samples.length} ảnh)</span>
           <button type="button" onclick="deleteEntireSampleGroup('${safeJs}')"
             class="px-2.5 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/60 text-[11px] font-bold flex items-center gap-1 transition">
             <i data-lucide="trash-2" class="w-3 h-3"></i>
@@ -73,7 +83,7 @@ window.renderSampleLibraryImagesColumn = function(selectedName) {
         </div>
 
         <div class="flex items-center gap-1.5">
-          <input type="text" id="inputRenameSampleGroup" value="${selectedName.replace(/"/g, "&quot;")}"
+          <input type="text" id="inputRenameSampleGroup" value="${safeHtmlName}"
             onkeydown="if(event.key==='Enter'){ event.preventDefault(); renameSampleGroupFromLibrary('${safeJs}'); }"
             placeholder="Nhập tên mới cho mẫu này..."
             class="flex-1 px-2.5 py-1.5 text-xs bg-slate-900 border border-slate-700 rounded-lg text-emerald-300 font-semibold focus:outline-none focus:border-emerald-500">
