@@ -35,20 +35,32 @@ function bindSaveAndTrainIconEvent() {
         appState.learnedIcons[newName] = oldVal ? [oldVal] : [];
       }
 
-      appState.learnedIcons[newName] = appState.learnedIcons[newName].filter(
-        sample => !(sample && sample.hash && getHammingDistance(hash, sample.hash) <= 2)
-      );
-      appState.learnedIcons[newName].push({
+      // Loại bỏ mẫu quá giống (<= 2) để cập nhật bản mới nhất, VÀ loại bỏ mẫu bị dính nhầm khác màu (trắng vs hồng)
+      const cleanedSamples = [];
+      for (const sample of appState.learnedIcons[newName]) {
+        if (!sample) continue;
+        if (sample.hash && getHammingDistance(hash, sample.hash) <= 2) continue;
+
+        const sImg = typeof sample === "string" ? sample : (sample.img || "");
+        if (sImg && typeof window.isSameItemVisual === "function") {
+          const sameColorAndShape = await window.isSameItemVisual(targetSlot.cropImg, sImg);
+          if (!sameColorAndShape) continue; // Tự động loại bỏ ảnh khác màu bị dính nhầm trước đó
+        }
+        cleanedSamples.push(sample);
+      }
+
+      cleanedSamples.push({
         img: targetSlot.cropImg,
         hash: hash,
         addedAt: Date.now()
       });
+      appState.learnedIcons[newName] = cleanedSamples;
 
       if (!appState.customKnownItems) appState.customKnownItems = [];
       if (!appState.customKnownItems.includes(newName)) appState.customKnownItems.push(newName);
       if (typeof KNOWN_ITEMS !== "undefined" && !KNOWN_ITEMS.includes(newName)) KNOWN_ITEMS.push(newName);
 
-      // Đồng bộ các ô cùng vật phẩm trong rương (ưu tiên so khớp cả màu sắc + cấu trúc)
+      // Đồng bộ các ô cùng vật phẩm trong rương (phân biệt rõ màu sắc + hình dáng)
       const allSamplesForName = appState.learnedIcons[newName];
       let count = 1;
       for (let i = 0; i < 35; i++) {
@@ -81,12 +93,23 @@ function bindSaveAndTrainIconEvent() {
         }
       }
 
-      saveBrainState();
-      saveChestsState();
+      if (typeof saveBrainState === "function") saveBrainState();
+      if (typeof saveChestsState === "function") saveChestsState();
+      if (typeof renderAll === "function") {
+        renderAll();
+      } else if (typeof renderGameGridChest === "function") {
+        renderGameGridChest();
+      }
+
       const totalSamples = appState.learnedIcons[newName].length;
       showToast(`Đã train [${newName}] (${totalSamples} mẫu) & đồng bộ ${count} ô!`, "success");
     } else {
-      saveChestsState();
+      if (typeof saveChestsState === "function") saveChestsState();
+      if (typeof renderAll === "function") {
+        renderAll();
+      } else if (typeof renderGameGridChest === "function") {
+        renderGameGridChest();
+      }
       showToast(`Đã cập nhật ô ${idx + 1}!`, "success");
     }
   };
