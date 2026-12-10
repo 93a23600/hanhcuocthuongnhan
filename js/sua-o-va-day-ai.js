@@ -1,23 +1,93 @@
-/* MODULE ĐIỀU PHỐI: SỬA THÔNG TIN Ô, TRAIN ICON & DẠY SỐ CHO AI (js/sua-o-va-day-ai.js) */
+/* MODULE: LƯU Ô ĐANG CHỌN & TRAIN MẪU ICON CHO AI (js/luu-va-train-icon-o.js) */
 
-function initSlotEditorAndTrainingEvents() {
-  const nameInput = document.getElementById("sidePanelItemName");
-  const dropdown = document.getElementById("customAutocompleteList");
-  if (nameInput && dropdown) {
-    nameInput.addEventListener("input", (e) => {
-      if (typeof renderDropdownSuggestions === "function") renderDropdownSuggestions(e.target.value);
-    });
-    nameInput.addEventListener("focus", (e) => {
-      if (typeof renderDropdownSuggestions === "function") renderDropdownSuggestions(e.target.value);
-    });
-    document.addEventListener("click", (e) => {
-      if (!nameInput.contains(e.target) && !dropdown.contains(e.target)) {
-        dropdown.classList.add("hidden");
+function bindSaveAndTrainIconEvent() {
+  const btnSaveSide = document.getElementById("btnSaveSidePanel");
+  if (!btnSaveSide) return;
+
+  btnSaveSide.onclick = async () => {
+    const chest = appState.chests.find(c => c.account === appState.viewingAcc && c.title === appState.viewingChest);
+    if (!chest) return alert("Chưa có dữ liệu rương để lưu!");
+
+    const idx = appState.selectedSlotIndex;
+    const nameInp = document.getElementById("sidePanelItemName");
+    const qtyInput = document.getElementById("sidePanelItemQty");
+
+    const newName = nameInp ? (nameInp.value.trim() || null) : null;
+    const newQty = qtyInput ? (parseInt(qtyInput.value) || 0) : 0;
+
+    if (!chest.slots) chest.slots = Array(35).fill(null);
+    const targetSlot = chest.slots[idx] || {};
+
+    chest.slots[idx] = {
+      ...targetSlot,
+      name: newName,
+      qty: newQty,
+      cropImg: targetSlot.cropImg || null,
+      aiOriginalQty: targetSlot.aiOriginalQty !== undefined ? targetSlot.aiOriginalQty : newQty
+    };
+
+    if (newName && targetSlot.cropImg) {
+      const hash = await computeImageHash(targetSlot.cropImg);
+
+      if (!appState.learnedIcons) appState.learnedIcons = {};
+      if (!Array.isArray(appState.learnedIcons[newName])) {
+        const oldVal = appState.learnedIcons[newName];
+        appState.learnedIcons[newName] = oldVal ? [oldVal] : [];
       }
-    });
-  }
 
-  if (typeof bindSaveAndTrainIconEvent === "function") bindSaveAndTrainIconEvent();
-  if (typeof bindTrainAiNumberEvent === "function") bindTrainAiNumberEvent();
-  if (typeof bindWithdrawSlotItemEvent === "function") bindWithdrawSlotItemEvent();
+      appState.learnedIcons[newName] = appState.learnedIcons[newName].filter(
+        sample => !(sample && sample.hash && getHammingDistance(hash, sample.hash) <= 2)
+      );
+      appState.learnedIcons[newName].push({
+        img: targetSlot.cropImg,
+        hash: hash,
+        addedAt: Date.now()
+      });
+
+      if (!appState.customKnownItems) appState.customKnownItems = [];
+      if (!appState.customKnownItems.includes(newName)) appState.customKnownItems.push(newName);
+      if (typeof KNOWN_ITEMS !== "undefined" && !KNOWN_ITEMS.includes(newName)) KNOWN_ITEMS.push(newName);
+
+      // Đồng bộ các ô cùng vật phẩm trong rương (ưu tiên so khớp cả màu sắc + cấu trúc)
+      const allSamplesForName = appState.learnedIcons[newName];
+      let count = 1;
+      for (let i = 0; i < 35; i++) {
+        if (i === idx) continue;
+        const other = chest.slots[i];
+        if (other && other.cropImg) {
+          let matched = false;
+          if (typeof window.isSameItemVisual === "function") {
+            for (const sample of allSamplesForName) {
+              const sImg = typeof sample === "string" ? sample : (sample?.img || "");
+              if (sImg && await window.isSameItemVisual(other.cropImg, sImg)) {
+                matched = true;
+                break;
+              }
+            }
+          } else {
+            const otherHash = await computeImageHash(other.cropImg);
+            matched = allSamplesForName.some(
+              sample => sample && sample.hash && getHammingDistance(otherHash, sample.hash) <= 7
+            );
+          }
+
+          if (matched) {
+            other.name = newName;
+            if ((!other.qty || other.qty === 0) && other.aiOriginalQty > 0) {
+              other.qty = other.aiOriginalQty;
+            }
+            count++;
+          }
+        }
+      }
+
+      saveBrainState();
+      saveChestsState();
+      const totalSamples = appState.learnedIcons[newName].length;
+      showToast(`Đã train [${newName}] (${totalSamples} mẫu) & đồng bộ ${count} ô!`, "success");
+    } else {
+      saveChestsState();
+      showToast(`Đã cập nhật ô ${idx + 1}!`, "success");
+    }
+  };
 }
