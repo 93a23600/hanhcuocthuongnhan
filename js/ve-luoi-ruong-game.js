@@ -81,6 +81,13 @@ function renderChestSelectorButtons() {
   }).join("");
 }
 
+function getEffectiveSlotQty(slot) {
+  if (!slot) return 0;
+  const qty = parseInt(slot.qty) || 0;
+  const origQty = slot.aiOriginalQty !== undefined ? (parseInt(slot.aiOriginalQty) || 0) : 0;
+  return qty > 0 ? qty : origQty;
+}
+
 function renderGameGridChest() {
   const selectAcc = document.getElementById("selectViewingAcc");
   if (selectAcc && appState.accounts && appState.accounts.length > 0) {
@@ -96,7 +103,7 @@ function renderGameGridChest() {
   const container = document.getElementById("gameGridSlotsContainer");
   const countLabel = document.getElementById("currentChestSlotCount");
   const currentChestLabel = document.getElementById("currentChestLabel");
-  
+
   if (currentChestLabel) {
     currentChestLabel.textContent = `${appState.viewingAcc || 'Chưa chọn'} - ${appState.viewingChest}`;
   }
@@ -126,17 +133,22 @@ function renderGameGridChest() {
     const slot = slots[i] || null;
     const hasItem = !!(slot && slot.name);
     const hasCropImage = !!(slot && slot.cropImg);
+    const effectiveQty = getEffectiveSlotQty(slot);
     if (hasItem) filledCount++;
 
     const isSelected = (i === appState.selectedSlotIndex);
     const cell = document.createElement("div");
     cell.className = `game-slot-cell relative ${(hasItem || hasCropImage) ? 'has-item' : 'is-empty'} ${isSelected ? 'ring-2 ring-white z-10' : ''}`;
     cell.title = hasItem
-      ? (slot.qty > 1 ? `[Ô ${i + 1}] ${slot.name} (x${slot.qty})` : `[Ô ${i + 1}] ${slot.name}`)
-      : (hasCropImage ? `Ô ${i + 1} (Chưa đặt tên - Nhấn để đặt tên)` : `Ô ${i + 1} (Trống)`);
+      ? (effectiveQty > 0 ? `[Ô ${i + 1}] ${slot.name} (x${effectiveQty})` : `[Ô ${i + 1}] ${slot.name}`)
+      : (hasCropImage ? `Ô ${i + 1} (Chưa đặt tên${effectiveQty > 0 ? ` • AI: x${effectiveQty}` : ""})` : `Ô ${i + 1} (Trống)`);
 
     // 1. LUÔN DÙNG DUY NHẤT ẢNH CẮT RIÊNG CỦA CHÍNH Ô ĐÓ (slot.cropImg), TUYỆT ĐỐI KHÔNG LẤY ẢNH KHÁC ĐÈ LÊN
     const displayImg = hasCropImage ? slot.cropImg : "";
+
+    const qtyBadgeHtml = (showQtyOverlay && effectiveQty > 0)
+      ? `<span class="absolute top-0.5 right-0.5 px-1 rounded bg-slate-950/90 border border-amber-500/40 text-[10px] font-mono font-black text-amber-300 leading-none py-0.5 shadow pointer-events-none z-20">x${effectiveQty}</span>`
+      : "";
 
     if (hasItem) {
       const normName = slot.name.trim().toLowerCase();
@@ -164,13 +176,6 @@ function renderGameGridChest() {
         ? `<img src="${displayImg}" class="w-full h-full object-fill bg-slate-950 rounded-[inherit]">`
         : `<div class="w-full h-full flex items-center justify-center p-1 text-center text-[9px] font-semibold text-slate-300 leading-tight bg-slate-900/90">${slot.name}</div>`;
 
-      const isSingleEquip = (appState.equipmentItems || []).some(e => e.trim().toLowerCase() === normName);
-      const shouldShowQtyBadge = showQtyOverlay && slot.qty > 1 && !isSingleEquip && slot.hasStackNum !== false;
-
-      const qtyBadgeHtml = shouldShowQtyBadge
-        ? `<span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-slate-950/85 text-[11px] font-mono font-black text-amber-300 leading-none py-0.5 shadow pointer-events-none">x${slot.qty}</span>`
-        : "";
-
       cell.innerHTML = `
         ${dotHtml}
         ${linkIconHtml}
@@ -178,10 +183,11 @@ function renderGameGridChest() {
         ${qtyBadgeHtml}
       `;
     } else if (hasCropImage) {
-      // Ô đã bị xóa tên nhưng vẫn giữ nguyên ảnh gốc cắt riêng của ô đó để click vào đặt tên lại
+      // Ô đã bị xóa tên hoặc chưa nhận diện tên nhưng vẫn giữ ảnh gốc & hiển thị số lượng AI nếu có
       if (!isSelected) cell.style.borderColor = "#f59e0b";
       cell.innerHTML = `
         <img src="${displayImg}" class="w-full h-full object-fill bg-slate-950 rounded-[inherit] opacity-85">
+        ${qtyBadgeHtml}
         <span class="absolute bottom-0.5 left-0.5 right-0.5 text-center rounded bg-amber-950/90 text-[9px] font-bold text-amber-300 leading-none py-0.5 pointer-events-none">Chưa tên</span>
       `;
     }
@@ -195,10 +201,10 @@ function renderGameGridChest() {
   }
 
   if (countLabel) countLabel.textContent = `${filledCount}/35 ô có đồ`;
-  
+
   const curSlot = slots[appState.selectedSlotIndex] || null;
   if (typeof updateSidePanelInfo === "function") updateSidePanelInfo(appState.selectedSlotIndex, curSlot);
-  
+
   const statLearned = document.getElementById("statLearnedIcons");
   const statTrained = document.getElementById("statTrainedSamples");
   if (statLearned) {
