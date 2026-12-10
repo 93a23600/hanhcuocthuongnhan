@@ -271,7 +271,7 @@ function initSlotEditorAndTrainingEvents() {
     };
   }
 
-  // 4. Lấy ra -> xóa luôn ảnh, tên & số lượng của ô đó và trừ/ghi nhận vào báo cáo
+// 4. Lấy ra -> xóa sạch item khỏi ô (trở về ô trống hoàn toàn, giữ nguyên ảnh mẫu train trong learnedIcons) & ghi vào báo cáo
   const btnEmptySide = document.getElementById("btnSidePanelEmptySlot");
   if (btnEmptySide) {
     btnEmptySide.textContent = "Lấy Ra";
@@ -301,6 +301,7 @@ function initSlotEditorAndTrainingEvents() {
         qty: takenQty
       });
 
+      // Trả ô về trạng thái ô trống hoàn toàn (không ảnh hưởng learnedIcons / bộ não AI)
       chest.slots[idx] = {
         name: null,
         qty: 0,
@@ -317,7 +318,7 @@ function initSlotEditorAndTrainingEvents() {
       }
 
       const displayLabel = itemName || `Ô ${idx + 1}`;
-      showToast(`Đã lấy ra [${displayLabel}] -${takenQty.toLocaleString("vi-VN")} (đã xóa khỏi ô & ghi vào báo cáo)`, "info");
+      showToast(`Đã lấy ra [${displayLabel}] -${takenQty.toLocaleString("vi-VN")} (ô đã về trống & ghi vào báo cáo)`, "info");
     };
   }
 }
