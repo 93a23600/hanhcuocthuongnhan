@@ -3,19 +3,29 @@
 (function () {
   let isRescanningAllChests = false;
 
-  // Tính hash cấu trúc + màu RGB trung bình từ dataURL để so khớp chuẩn cả hình dáng lẫn màu sắc
+  // Trích xuất chữ ký hình dáng + màu sắc THỰC CỦA VẬT PHẨM (loại bỏ nền xám/đen xung quanh & góc số x999)
   function analyzeCropSignature(dataUrl) {
     return new Promise((resolve) => {
       if (!dataUrl) return resolve(null);
       const img = new Image();
+      img.crossOrigin = "anonymous";
       img.onload = () => {
         try {
-          // 1. DHash 9x8 (64 bit cấu trúc)
+          const w = img.naturalWidth || img.width;
+          const h = img.naturalHeight || img.height;
+
+          // Cắt vùng lõi trung tâm: bỏ 16% viền trái/phải, 14% trên, bỏ 24% đáy (nơi chứa số x999/x400)
+          const srcX = w * 0.16;
+          const srcY = h * 0.14;
+          const srcW = w * 0.68;
+          const srcH = h * 0.62;
+
+          // 1. DHash 9x8 (64 bit cấu trúc hình dáng)
           const cGray = document.createElement("canvas");
           cGray.width = 9;
           cGray.height = 8;
           const ctxG = cGray.getContext("2d");
-          ctxG.drawImage(img, 0, 0, 9, 8);
+          ctxG.drawImage(img, srcX, srcY, srcW, srcH, 0, 0, 9, 8);
           const gData = ctxG.getImageData(0, 0, 9, 8).data;
 
           let hash = "";
@@ -29,25 +39,48 @@
             }
           }
 
-          // 2. Lấy mẫu màu 4x4 vùng trung tâm (bỏ viền & góc số lượng x999 ở góc dưới phải)
+          // 2. Lấy lưới màu 12x12 vùng lõi và TÁCH RIÊNG pixel của vật phẩm (bỏ nền tối xung quanh)
+          const size = 12;
           const cColor = document.createElement("canvas");
-          cColor.width = 6;
-          cColor.height = 6;
+          cColor.width = size;
+          cColor.height = size;
           const ctxC = cColor.getContext("2d");
-          ctxC.drawImage(img, 0, 0, 6, 6);
-          const cData = ctxC.getImageData(0, 0, 6, 6).data;
+          ctxC.drawImage(img, srcX, srcY, srcW, srcH, 0, 0, size, size);
+          const cData = ctxC.getImageData(0, 0, size, size).data;
 
-          const rgbBlocks = [];
-          for (let y = 1; y <= 4; y++) {
-            for (let x = 1; x <= 4; x++) {
-              // Bỏ qua vùng góc dưới phải nơi hay dính chữ số số lượng
-              if (y >= 4 && x >= 3) continue;
-              const idx = (y * 6 + x) * 4;
-              rgbBlocks.push([cData[idx], cData[idx + 1], cData[idx + 2]]);
-            }
+          let fgCount = 0;
+          let sumR = 0, sumG = 0, sumB = 0;
+          let sumRG = 0, sumRB = 0, sumGB = 0; // Hiệu số kênh màu bắt cực nhạy ánh hồng/đỏ/xanh/vàng
+
+          for (let i = 0; i < size * size; i++) {
+            const r = cData[i * 4];
+            const g = cData[i * 4 + 1];
+            const b = cData[i * 4 + 2];
+            const brightness = (r + g + b) / 3;
+            const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+
+            // Bỏ qua pixel nền ô rương tối xám
+            if (brightness < 65 && chroma < 25) continue;
+
+            fgCount++;
+            sumR += r;
+            sumG += g;
+            sumB += b;
+            sumRG += (r - g);
+            sumRB += (r - b);
+            sumGB += (g - b);
           }
 
-          resolve({ hash, rgbBlocks });
+          const count = Math.max(1, fgCount);
+          resolve({
+            hash,
+            avgR: sumR / count,
+            avgG: sumG / count,
+            avgB: sumB / count,
+            tintRG: sumRG / count, // Trắng ~ 0, Hồng > +35
+            tintRB: sumRB / count, // Trắng ~ 0, Hồng > +25
+            tintGB: sumGB / count
+          });
         } catch (e) {
           resolve(null);
         }
@@ -66,17 +99,36 @@
     return dist;
   }
 
-  function calcColorDistance(blocksA, blocksB) {
-    if (!blocksA || !blocksB || blocksA.length !== blocksB.length || blocksA.length === 0) return 999;
-    let total = 0;
-    for (let i = 0; i < blocksA.length; i++) {
-      const dr = blocksA[i][0] - blocksB[i][0];
-      const dg = blocksA[i][1] - blocksB[i][1];
-      const db = blocksA[i][2] - blocksB[i][2];
-      total += Math.sqrt(dr * dr + dg * dg + db * db);
-    }
-    return total / blocksA.length;
+  // So sánh độ lệch màu thực của vật phẩm (tách biệt hoàn toàn trắng vs hồng/xanh/vàng)
+  function calcItemColorDiff(sigA, sigB) {
+    const dR = sigA.avgR - sigB.avgR;
+    const dG = sigA.avgG - sigB.avgG;
+    const dB = sigA.avgB - sigB.avgB;
+    const rgbDist = Math.sqrt(dR * dR + dG * dG + dB * dB);
+
+    const dRG = Math.abs(sigA.tintRG - sigB.tintRG);
+    const dRB = Math.abs(sigA.tintRB - sigB.tintRB);
+    const dGB = Math.abs(sigA.tintGB - sigB.tintGB);
+    const tintDist = (dRG + dRB + dGB) / 2;
+
+    return { rgbDist, tintDist };
   }
+
+  // Xuất hàm dùng chung cho file lưu/đồng bộ ô (js/luu-va-train-icon-o.js)
+  window.isSameItemVisual = async function (imgUrlA, imgUrlB) {
+    const sigA = await analyzeCropSignature(imgUrlA);
+    const sigB = await analyzeCropSignature(imgUrlB);
+    if (!sigA || !sigB) return false;
+
+    const hDist = calcHamming(sigA.hash, sigB.hash);
+    if (hDist > 7) return false;
+
+    const { rgbDist, tintDist } = calcItemColorDiff(sigA, sigB);
+    if (tintDist > 16) return false; // Khác ánh màu (trắng vs hồng) -> loại ngay
+    if (rgbDist > 36) return false;  // Khác màu/độ sáng -> loại ngay
+
+    return true;
+  };
 
   // Nạp toàn bộ chữ ký mẫu từ Kho Mẫu hiện tại
   async function buildLearnedSampleSignatures() {
@@ -93,11 +145,7 @@
         if (!imgSrc) continue;
         const sig = await analyzeCropSignature(imgSrc);
         if (sig) {
-          library.push({
-            name: cleanName,
-            hash: sig.hash,
-            rgbBlocks: sig.rgbBlocks
-          });
+          library.push({ name: cleanName, sig });
         }
       }
     }
@@ -113,7 +161,7 @@
     }
 
     const totalChests = appState.chests.length;
-    if (!confirm(`Quét lại toàn bộ ${totalChests} rương dựa trên ảnh từng ô đã lưu và Kho Mẫu hiện tại?\n\n• Các ô khớp Kho Mẫu sẽ tự động cập nhật đúng tên.\n• Các ô không còn khớp mẫu nào (do đã xóa mẫu) sẽ trả về [Chưa tên].`)) {
+    if (!confirm(`Quét lại toàn bộ ${totalChests} rương theo ảnh gốc & màu sắc thực của từng vật phẩm trong Kho Mẫu?\n\n• Các ô khớp Kho Mẫu sẽ tự động cập nhật đúng tên.\n• Các ô không còn khớp mẫu nào (do đã xóa mẫu) sẽ trả về [Chưa tên].`)) {
       return;
     }
 
@@ -140,6 +188,10 @@
       for (const chest of appState.chests) {
         if (!Array.isArray(chest.slots)) continue;
 
+        const ignoreAdkForThisAcc = (appState.noAdkAccounts || []).some(
+          acc => acc.trim().toLowerCase() === (chest.account || "").trim().toLowerCase()
+        );
+
         for (let i = 0; i < chest.slots.length; i++) {
           const slot = chest.slots[i];
           if (!slot || !slot.cropImg) continue;
@@ -151,39 +203,40 @@
           let bestMatch = null;
           let bestScore = Infinity;
 
-          for (const sample of sampleSignatures) {
-            const hDist = calcHamming(slotSig.hash, sample.hash);
-            if (hDist > 8) continue; // Khác cấu trúc quá nhiều thì bỏ qua ngay
+          for (const item of sampleSignatures) {
+            const hDist = calcHamming(slotSig.hash, item.sig.hash);
+            if (hDist > 7) continue;
 
-            const cDist = calcColorDistance(slotSig.rgbBlocks, sample.rgbBlocks);
-            if (cDist > 34) continue; // Khác màu sắc (ví dụ hồng vs trắng) thì loại bỏ
+            const { rgbDist, tintDist } = calcItemColorDiff(slotSig, item.sig);
+            // Khóa gắt sắc độ màu: Bạch Ngưu Lân (trắng) & Hồng Ngưu Lân (hồng) sẽ tách biệt hoàn toàn
+            if (tintDist > 16 || rgbDist > 36) continue;
 
-            // Điểm tổng hợp càng nhỏ càng giống
-            const combinedScore = hDist * 4 + cDist;
-            if (combinedScore < bestScore) {
-              bestScore = combinedScore;
-              bestMatch = sample;
+            const score = hDist * 3 + tintDist * 2 + rgbDist;
+            if (score < bestScore) {
+              bestScore = score;
+              bestMatch = item;
             }
           }
 
           const oldName = (slot.name || "").trim();
-          const newName = bestMatch ? bestMatch.name : null;
+          let newName = bestMatch ? bestMatch.name : null;
+
+          // Giữ đúng quy tắc 2 chiều Âm Dương Kính / Thiết Bát Quái theo tài khoản
+          if (newName) {
+            const lowerNew = newName.trim().toLowerCase();
+            if (lowerNew === "âm dương kính" || lowerNew === "thiết bát quái") {
+              newName = ignoreAdkForThisAcc ? "Thiết Bát Quái" : "Âm Dương Kính";
+            }
+          }
 
           if (newName) {
             if (oldName.toLowerCase() !== newName.toLowerCase()) {
               updatedCount++;
             }
-            chest.slots[i] = {
-              ...slot,
-              name: newName
-            };
+            chest.slots[i] = { ...slot, name: newName };
           } else if (oldName) {
-            // Không còn khớp mẫu nào trong Kho Mẫu -> gỡ nhãn cũ để tránh dính rác
             clearedCount++;
-            chest.slots[i] = {
-              ...slot,
-              name: null
-            };
+            chest.slots[i] = { ...slot, name: null };
           }
         }
       }
@@ -221,7 +274,7 @@
     const btn = document.createElement("button");
     btn.id = "btnRescanAllChestsGlobal";
     btn.type = "button";
-    btn.title = "Dùng ảnh đã lưu của tất cả rương đối chiếu lại với Kho Mẫu hiện tại";
+    btn.title = "Dùng ảnh đã lưu của tất cả rương đối chiếu lại với Kho Mẫu hiện tại (phân biệt màu sắc từng vật phẩm)";
     btn.className = "px-2.5 py-1 rounded-lg border border-sky-500/60 bg-sky-950/60 hover:bg-sky-900/80 text-sky-300 text-xs font-bold flex items-center gap-1.5 transition shadow-sm";
     btn.innerHTML = `<i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Quét Lại Toàn Bộ Rương</span>`;
     btn.onclick = () => window.rescanAllChestsFromSavedImages();
