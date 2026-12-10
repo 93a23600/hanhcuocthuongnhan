@@ -17,17 +17,23 @@ window.toggleSampleLibraryPanel = function(forceState) {
 };
 
 window.mountSampleLibraryTriggerButton = function() {
-  // Khóa thanh cuộn trang để chiều rộng khung hình không bao giờ nhảy khi đổi tab
   document.documentElement.style.scrollbarGutter = "stable";
 
+  const gridSlots = document.getElementById("gameGridSlotsContainer");
   const chestBox =
     document.querySelector(".game-chest-window")?.parentElement ||
-    document.getElementById("gameGridSlotsContainer")?.closest(".rounded-2xl")?.parentElement;
+    gridSlots?.closest(".rounded-2xl")?.parentElement ||
+    gridSlots?.parentElement?.parentElement ||
+    null;
+
   if (!chestBox || !chestBox.parentElement) return;
 
   const flexRow = chestBox.parentElement;
-  flexRow.style.position = "relative";
-  flexRow.style.paddingLeft = "116px"; // Chừa đúng 116px cố định bên trái, không phụ thuộc flex
+  if (!flexRow.dataset.sampleRailMounted) {
+    flexRow.style.position = "relative";
+    flexRow.style.paddingLeft = "116px";
+    flexRow.dataset.sampleRailMounted = "1";
+  }
 
   let sideRail = document.getElementById("sampleLibraryOuterRail");
   if (!sideRail) {
@@ -36,7 +42,6 @@ window.mountSampleLibraryTriggerButton = function() {
     flexRow.insertBefore(sideRail, flexRow.firstChild);
   }
 
-  // Neo tọa độ tuyệt đối left: 0, top: 24px — đứng chết cứng 1 chỗ ở cả 2 trạng thái
   sideRail.className = "z-20 select-none";
   sideRail.style.position = "absolute";
   sideRail.style.left = "0px";
@@ -70,5 +75,7 @@ window.mountSampleLibraryTriggerButton = function() {
     </button>
   `;
 
-  if (window.lucide) lucide.createIcons();
+  if (window.lucide && typeof window.lucide.createIcons === "function") {
+    window.lucide.createIcons();
+  }
 };
