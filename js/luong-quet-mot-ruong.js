@@ -33,43 +33,61 @@ async function runSingleChestWorker(task) {
 
   try {
     let aiSlots = [];
-    if (appState.apiKey) {
+    if (appState.apiKey && task?.image?.base64 && typeof analyzeChestWithGemini === "function") {
       aiSlots = await analyzeChestWithGemini(task.image.base64);
     } else {
       await new Promise(r => setTimeout(r, 600));
-      aiSlots = Array.from({ length: 35 }, (_, i) => ({
-        isEmpty: i >= 15,
+      aiSlots = Array.from({ length: 35 }, () => ({
+        isEmpty: true,
         name: null,
-        qty: i < 15 ? 999 : 0,
-        hasStackNum: i < 15
+        qty: 0,
+        hasStackNum: false
       }));
     }
 
     clearInterval(smoothTimer);
     updateTaskProgress(80, "Đang so sánh trực tiếp ảnh mẫu (màu + hình)...", "So sánh ảnh mẫu...");
 
+    const accNorm = String(task.account || "").trim().toLowerCase();
     const ignoreAdkForThisAcc = (appState.noAdkAccounts || []).some(
-      acc => acc.trim().toLowerCase() === task.account.trim().toLowerCase()
+      acc => String(acc || "").trim().toLowerCase() === accNorm
     );
 
+    const crops = Array.isArray(task.crops) ? task.crops : [];
     const finalSlots = [];
+
     for (let i = 0; i < 35; i++) {
       if (i % 2 === 0 || i === 34) {
         const slotPct = 80 + Math.round(((i + 1) / 35) * 18);
         updateTaskProgress(slotPct, `So sánh ảnh mẫu ô ${i + 1}/35...`, `So ảnh ${i + 1}/35...`);
       }
 
-      const crop = task.crops[i] || null;
-      const isEmptySlot = Boolean(aiSlots[i]?.isEmpty);
-      let assignedQty = isEmptySlot ? 0 : (aiSlots[i]?.qty || 0);
-      const hasStackNum = isEmptySlot
-        ? false
-        : (aiSlots[i]?.hasStackNum !== undefined ? !!aiSlots[i].hasStackNum : (assignedQty > 1));
+      const crop = crops[i] || null;
+      const aiSlot = Array.isArray(aiSlots) ? (aiSlots[i] || {}) : {};
+      const parsedQty = parseInt(aiSlot.qty, 10);
+      const safeQty = Number.isNaN(parsedQty) ? 0 : Math.max(0, parsedQty);
+      const isEmptySlot = Boolean(aiSlot.isEmpty) || (!crop && safeQty === 0 && !aiSlot.name);
+
+      if (isEmptySlot || !crop) {
+        finalSlots.push({
+          name: null,
+          qty: 0,
+          hasStackNum: false,
+          cropImg: null,
+          aiOriginalQty: 0
+        });
+        continue;
+      }
+
+      const assignedQty = safeQty;
+      const hasStackNum = aiSlot.hasStackNum !== undefined
+        ? Boolean(aiSlot.hasStackNum)
+        : (assignedQty > 1);
 
       // CHỈ NHẬN DIỆN TÊN BẰNG CÁCH SO SÁNH TRỰC TIẾP ẢNH MẪU ĐÃ LƯU
       let assignedName = null;
 
-      if (!isEmptySlot && crop && appState.learnedIcons && typeof compareIconsDirectly === "function") {
+      if (appState.learnedIcons && typeof compareIconsDirectly === "function") {
         let bestMatchName = null;
         let highestSim = 0;
 
@@ -78,7 +96,7 @@ async function runSingleChestWorker(task) {
           for (const sample of samples) {
             if (!sample || !sample.img) continue;
             const simScore = await compareIconsDirectly(crop, sample.img);
-            if (simScore > highestSim && simScore >= 82) {
+            if (typeof simScore === "number" && simScore > highestSim && simScore >= 82) {
               highestSim = simScore;
               bestMatchName = learnedName;
             }
@@ -101,28 +119,34 @@ async function runSingleChestWorker(task) {
         name: assignedName,
         qty: assignedQty,
         hasStackNum: hasStackNum,
-        cropImg: isEmptySlot ? null : crop,
+        cropImg: crop,
         aiOriginalQty: assignedQty
       });
     }
 
     updateTaskProgress(99, "Đang lưu dữ liệu rương...", "Đang lưu...");
 
+    if (!Array.isArray(appState.accounts)) appState.accounts = [];
     if (!appState.accounts.includes(task.account)) {
       appState.accounts.push(task.account);
     }
 
+    if (!Array.isArray(appState.chests)) appState.chests = [];
+    const nowTime = new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
     let chest = appState.chests.find(c => c.account === task.account && c.title === task.title);
+
     if (chest) {
       chest.slots = finalSlots;
-      chest.createdAt = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+      chest.createdAt = nowTime;
+      chest._isNewImageUpload = true;
     } else {
       appState.chests.push({
         id: "chest-" + Date.now() + "-" + task.id,
         account: task.account,
         title: task.title,
-        createdAt: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
-        slots: finalSlots
+        createdAt: nowTime,
+        slots: finalSlots,
+        _isNewImageUpload: true
       });
     }
 
@@ -130,7 +154,10 @@ async function runSingleChestWorker(task) {
     appState.viewingChest = task.title;
     appState.selectedSlotIndex = 0;
 
-    saveChestsState();
+    if (typeof saveChestsState === "function") {
+      await saveChestsState();
+    }
+
     updateTaskProgress(100, "Hoàn tất!", "Xong 100%");
     if (typeof showToast === "function") {
       showToast(`Đã nạp xong rương [${task.account} - ${task.title}] (35 ô)!`, "success");
@@ -142,7 +169,9 @@ async function runSingleChestWorker(task) {
     }
   } finally {
     setTimeout(() => {
-      activeScanTasks.delete(task.id);
+      if (typeof activeScanTasks !== "undefined" && activeScanTasks && typeof activeScanTasks.delete === "function") {
+        activeScanTasks.delete(task.id);
+      }
       if (typeof window.refreshMultiThreadProgressUI === "function") {
         window.refreshMultiThreadProgressUI();
       }
