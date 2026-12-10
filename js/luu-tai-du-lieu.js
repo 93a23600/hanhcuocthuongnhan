@@ -168,7 +168,6 @@ async function loadState() {
     if (chestsIDB) {
       _applyChestsObject(chestsIDB);
       _syncMemoryChestsSnapshot(appState.chests);
-      // Giải phóng localStorage nếu dữ liệu rương đã nằm an toàn trong IndexedDB
       if (chestsLocal) {
         try { localStorage.removeItem(STORAGE_CHESTS_KEY); } catch (_) {}
       }
@@ -182,6 +181,12 @@ async function loadState() {
 
   if (typeof renderAll === "function") {
     renderAll();
+  }
+  if (typeof mountSampleLibraryTriggerButton === "function") {
+    mountSampleLibraryTriggerButton();
+  }
+  if (window.isSampleLibraryOpen && typeof renderSampleLibraryManager === "function") {
+    renderSampleLibraryManager();
   }
 }
 
@@ -211,7 +216,6 @@ async function saveChestsState() {
     // Lưu trực tiếp vào IndexedDB (hỗ trợ hàng trăm MB - hàng GB, giữ nguyên ảnh 1:1 sắc nét)
     await idbSetItem(STORAGE_CHESTS_KEY, payload);
     _syncMemoryChestsSnapshot(appState.chests);
-    // Dọn key rương cũ ở localStorage để nhường toàn bộ 5MB cho cấu hình nhẹ
     try { localStorage.removeItem(STORAGE_CHESTS_KEY); } catch (_) {}
   } catch (err) {
     console.warn("Lỗi lưu IndexedDB, thử dự phòng localStorage...", err);
@@ -251,7 +255,6 @@ async function saveBrainState() {
     hideEquipment: appState.hideEquipment
   };
 
-  // Lưu song song vào IndexedDB (không giới hạn 5MB) và localStorage (nếu còn vừa)
   try {
     await idbSetItem(STORAGE_BRAIN_KEY, brainPayload);
   } catch (e) {
@@ -261,8 +264,6 @@ async function saveBrainState() {
   try {
     localStorage.setItem(STORAGE_BRAIN_KEY, JSON.stringify(brainPayload));
   } catch (e) {
-    // Nếu não AI > 5MB (ví dụ học > 500 mẫu ảnh), xóa bản copy ở localStorage để không báo lỗi giả,
-    // vì dữ liệu đã được lưu an toàn trong IndexedDB
     try { localStorage.removeItem(STORAGE_BRAIN_KEY); } catch (_) {}
     console.info("Não AI đã vượt 5MB và đang được lưu trữ an toàn trong IndexedDB.");
   }
